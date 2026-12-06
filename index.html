@@ -82,11 +82,11 @@
         }
 
         @keyframes frameFlash {
-            0% { opacity: 0.95; }
+            0% { opacity: 0.85; }
             100% { opacity: 0; }
         }
         .flash-active {
-            animation: frameFlash 0.28s ease-out forwards;
+            animation: frameFlash 0.25s ease-out forwards;
         }
     </style>
 </head>
@@ -120,25 +120,28 @@
         </div>
     </header>
 
-    <!-- BARRA VISUAL DE CAPTAÇÃO DE LUZ (Mostra o acúmulo de fótons ao vivo) -->
-    <div class="w-full bg-[#120000] border-b border-[#2e0000] px-3 py-1 flex items-center justify-between gap-3 z-20 shrink-0">
+    <!-- BARRA VISUAL DE CAPTAÇÃO DE LUZ E QUALIDADE ESTELAR -->
+    <div class="w-full bg-[#120000] border-b border-[#2e0000] px-3 py-1 flex items-center justify-between gap-2 z-20 shrink-0">
         <span id="photonStatusText" class="font-mono-astro text-[10px] text-[#FF2A2A] uppercase tracking-wide whitespace-nowrap">
             ● PRONTO PARA CAPTAR LUZ
         </span>
         <div class="flex-1 h-2 bg-black rounded-full overflow-hidden border border-[#4a0000]">
             <div id="photonProgressBar" class="h-full bg-gradient-to-r from-[#8B0000] via-[#FF2A2A] to-[#ff8080] transition-all duration-150" style="width: 2%;"></div>
         </div>
+        <span id="rejectedCounter" class="font-mono-astro text-[10px] text-[#9e2626] whitespace-nowrap" title="Quadros descartados por vibração">
+            Desc: 0
+        </span>
         <span id="photonPercentText" class="font-mono-astro text-[10px] font-bold text-[#FF2A2A] whitespace-nowrap">
             +0%
         </span>
     </div>
 
-    <!-- ÁREA CENTRAL: Visor Astrônomico / Canvas Empilhado -->
+    <!-- ÁREA CENTRAL -->
     <main class="relative flex-1 w-full bg-black flex items-center justify-center overflow-hidden">
         <video id="cameraVideo" playsinline autoplay muted style="position:absolute; width:1px; height:1px; opacity:0.01; pointer-events:none;"></video>
         <canvas id="displayCanvas" class="max-w-full max-h-full object-contain cursor-crosshair z-10"></canvas>
 
-        <!-- Borda pulsante sutil que pisca a cada frame somado -->
+        <!-- Borda pulsante a cada quadro aceito -->
         <div id="capturePulseBorder" class="pointer-events-none absolute inset-0 border-2 border-[#FF2A2A] opacity-0 z-20"></div>
 
         <!-- Retículo de Centralização -->
@@ -157,13 +160,13 @@
         <!-- Badges de Status -->
         <div class="absolute bottom-2 left-2 flex flex-wrap gap-1.5 pointer-events-none z-20">
             <span id="badgeMode" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/85 border border-[#4a0000] text-[#FF2A2A]">
-                MODO: VISÃO NOTURNA
+                MODO: LIVE VIEW
             </span>
-            <span id="badgeDark" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/85 border border-[#3d0000] text-[#7a1c1c]">
-                DARK: OFF
+            <span id="badgeSkyCal" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/85 border border-[#8B0000] text-[#FF2A2A]">
+                CÉU PRETO: ON
             </span>
             <span id="badgeAlign" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/85 border border-[#4a0000] text-[#d43838]">
-                ALIGN: ON (0★)
+                SUB-PX: ON (0★)
             </span>
         </div>
 
@@ -183,10 +186,10 @@
         
         <div class="grid grid-cols-3 border-b border-[#290000] text-xs font-semibold">
             <button id="tabBtnCapture" onclick="switchTab('capture')" class="py-2.5 text-center border-b-2 border-[#FF2A2A] text-[#FF2A2A] bg-[#140000]">
-                1. Soma de Luz
+                1. Calibração
             </button>
             <button id="tabBtnStretch" onclick="switchTab('stretch')" class="py-2.5 text-center border-b-2 border-transparent text-[#7a1c1c]">
-                2. Histograma
+                2. Céu & Estrelas
             </button>
             <button id="tabBtnCamera" onclick="switchTab('camera')" class="py-2.5 text-center border-b-2 border-transparent text-[#7a1c1c]">
                 3. Sensor / Câmera
@@ -195,64 +198,64 @@
 
         <div class="p-3 h-36 overflow-y-auto no-scrollbar">
             
-            <!-- ABA 1: SOMA DE LUZ & EMPILHAMENTO -->
+            <!-- ABA 1: CALIBRAÇÃO & REJEIÇÃO DE TREMOR -->
             <div id="tabCapture" class="space-y-2.5">
                 <div class="grid grid-cols-3 gap-1.5">
-                    <button id="btnAccumMode" onclick="toggleAccumulationMode()" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#FF2A2A] bg-[#290000] text-[11px] font-bold text-[#FF2A2A] active:scale-95 transition">
-                        <span id="accumModeLabel">☀️ Soma: PROGRESSIVA</span>
+                    <button id="btnSkyCal" onclick="toggleSkyNeutralization()" class="flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl border border-[#FF2A2A] bg-[#290000] text-[10px] sm:text-[11px] font-bold text-[#FF2A2A] active:scale-95 transition">
+                        <span id="skyCalLabel">🌌 Céu Preto: ON</span>
                     </button>
 
-                    <button id="btnDarkMode" onclick="toggleDarkCapture()" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#5c0000] bg-[#140000] text-[11px] font-semibold text-[#d43838] active:scale-95 transition">
+                    <button id="btnDarkMode" onclick="toggleDarkCapture()" class="flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl border border-[#5c0000] bg-[#140000] text-[10px] sm:text-[11px] font-semibold text-[#d43838] active:scale-95 transition">
                         <span id="darkBtnLabel">⬛ Darks (0)</span>
                     </button>
 
-                    <button id="btnToggleAlign" onclick="toggleStarAlignment()" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#8B0000] bg-[#1f0000] text-[11px] font-semibold text-[#FF2A2A] active:scale-95 transition">
-                        <span id="alignBtnLabel">✦ Align: ON</span>
+                    <button id="btnToggleAlign" onclick="toggleStarAlignment()" class="flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl border border-[#8B0000] bg-[#1f0000] text-[10px] sm:text-[11px] font-semibold text-[#FF2A2A] active:scale-95 transition">
+                        <span id="alignBtnLabel">✦ Sub-Px: ON</span>
                     </button>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3 pt-1">
                     <div>
                         <div class="flex justify-between text-[11px] mb-1">
-                            <span>Ganho Base Sensor</span>
+                            <span>Ganho de Sinal</span>
                             <span id="valGain" class="font-mono-astro text-[#FF2A2A]">2.5x</span>
                         </div>
-                        <input type="range" id="sliderGain" min="1" max="20" step="0.5" value="2.5">
+                        <input type="range" id="sliderGain" min="1" max="15" step="0.5" value="2.5">
                     </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-1">
-                            <span>Velocidade Captura</span>
-                            <span id="valInterval" class="font-mono-astro text-[#FF2A2A]">150ms</span>
+                            <span>Filtro Anti-Tremor</span>
+                            <span id="valSharpnessGate" class="font-mono-astro text-[#FF2A2A]">75%</span>
                         </div>
-                        <input type="range" id="sliderInterval" min="50" max="1500" step="50" value="150">
+                        <input type="range" id="sliderQualityGate" min="0" max="95" step="5" value="75">
                     </div>
                 </div>
             </div>
 
-            <!-- ABA 2: ESTIRAMENTO DE HISTOGRAMA -->
+            <!-- ABA 2: CÉU PRETO & ESTRELAS PONTUAIS -->
             <div id="tabStretch" class="hidden space-y-2">
                 <div>
                     <div class="flex justify-between text-[11px] mb-0.5">
-                        <span>Corte Fundo do Céu (Black Point)</span>
-                        <span id="valBlack" class="font-mono-astro text-[#FF2A2A]">0.04</span>
+                        <span>Remover Cinza do Céu (Black Point)</span>
+                        <span id="valBlack" class="font-mono-astro text-[#FF2A2A]">0.08</span>
                     </div>
-                    <input type="range" id="sliderBlack" min="0" max="0.85" step="0.01" value="0.04">
+                    <input type="range" id="sliderBlack" min="0" max="0.85" step="0.01" value="0.08">
                 </div>
 
                 <div>
                     <div class="flex justify-between text-[11px] mb-0.5">
-                        <span>Teto de Brilho (White Point)</span>
-                        <span id="valWhite" class="font-mono-astro text-[#FF2A2A]">1.00</span>
+                        <span>Estrelas Pontuais (Star Tightening)</span>
+                        <span id="valStarTight" class="font-mono-astro text-[#FF2A2A]">1.35</span>
                     </div>
-                    <input type="range" id="sliderWhite" min="0.10" max="1.00" step="0.01" value="1">
+                    <input type="range" id="sliderStarTight" min="1.0" max="2.5" step="0.05" value="1.35">
                 </div>
 
                 <div>
                     <div class="flex justify-between text-[11px] mb-0.5">
                         <span>Realce Nebulosas (Arcsinh)</span>
-                        <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">3.0x</span>
+                        <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">3.5x</span>
                     </div>
-                    <input type="range" id="sliderStretch" min="1" max="30" step="0.5" value="3">
+                    <input type="range" id="sliderStretch" min="1" max="30" step="0.5" value="3.5">
                 </div>
             </div>
 
@@ -289,10 +292,10 @@
                     </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Temp. Cor (WB)</span>
-                            <span id="valWb" class="font-mono-astro text-[#FF2A2A]">Auto</span>
+                            <span>Intervalo (ms)</span>
+                            <span id="valInterval" class="font-mono-astro text-[#FF2A2A]">180ms</span>
                         </div>
-                        <input type="range" id="sliderWb" disabled>
+                        <input type="range" id="sliderInterval" min="50" max="1500" step="50" value="180">
                     </div>
                 </div>
             </div>
@@ -356,6 +359,7 @@
             lightSumBuffer: null,
             previewBuffer: null,
             lightFrameCount: 0,
+            rejectedFrameCount: 0,
             totalExposureSec: 0,
             lastFrameTimestamp: 0,
 
@@ -363,39 +367,29 @@
             masterDarkBuffer: null,
             darkFrameCount: 0,
 
+            // Recursos astronômicos avançados
             alignEnabled: true,
+            skyNeutralization: true, // Remove o cinza do céu antes de somar cada frame
+            qualityGateThreshold: 0.75, // Descarta quadros tremidos/borrados
             refStars: [],
+            refSharpness: 0,
             lastShift: { dx: 0, dy: 0 },
 
-            // Modos de acúmulo de luz:
-            // 'progressive': cada frame aumenta o brilho real na tela (Longa Exposição)
-            // 'average': média pura (reduz ruído mantendo brilho constante)
-            accumMode: 'progressive',
             nightColorMode: 'rgb',
-            blackPoint: 0.04,
-            whitePoint: 1.0,
-            stretchFactor: 3.0,
+            blackPoint: 0.08,
+            starTightening: 1.35, // Curva de contração de halo estelar (deixa estrelas pontuais)
+            stretchFactor: 3.5,
             integrationGain: 2.5,
 
-            captureIntervalMs: 150,
+            captureIntervalMs: 180,
             loopTimer: null,
-            estimatedFrameDurationSec: 0.15
+            estimatedFrameDurationSec: 0.18
         };
 
-        /**
-         * Calcula o multiplicador de brilho atual com base nos quadros já empilhados.
-         * No modo 'progressive', cada frame empilhado aumenta o brilho acumulado na tela!
-         */
         function getCurrentLightMultiplier() {
             const n = Math.max(1, state.lightFrameCount);
-            if (state.accumMode === 'progressive') {
-                // Crescimento progressivo de exposição: Frame 1 = 1x, Frame 4 = 2.4x, Frame 16 = 5.2x, Frame 36 = 8.2x
-                const exposureBoost = 1.0 + Math.pow(n - 1, 0.62) * 0.85;
-                return (state.integrationGain * exposureBoost) / n;
-            } else {
-                // Média pura
-                return state.integrationGain / n;
-            }
+            const exposureBoost = 1.0 + Math.pow(n - 1, 0.62) * 0.85;
+            return (state.integrationGain * exposureBoost) / n;
         }
 
         function showToast(msg, duration = 4000) {
@@ -466,7 +460,7 @@
                 requestWakeLock();
 
                 startPreviewLoop();
-                showToast(`Sensor pronto (${state.width}x${state.height}). Toque em CAPTAR LUZ.`, 3500);
+                showToast(`Calibração de céu preto e alinhamento sub-pixel prontos.`, 3500);
             } catch (err) {
                 showToast('Erro ao acessar câmera. Verifique permissão HTTPS.', 0);
             }
@@ -486,16 +480,18 @@
             state.previewBuffer = new Float32Array(pixelCount);
             state.darkSumBuffer = new Float32Array(pixelCount);
             state.lightFrameCount = 0;
+            state.rejectedFrameCount = 0;
             state.darkFrameCount = 0;
             state.totalExposureSec = 0;
             state.refStars = [];
+            state.refSharpness = 0;
             updateTelemetryUI();
         }
 
         function setupCameraControls() {
             const note = document.getElementById('cameraCapNote');
             if (!state.videoTrack || typeof state.videoTrack.getCapabilities !== 'function') {
-                note.textContent = 'Modo Automático: Cada frame somado aumentará o brilho na tela.';
+                note.textContent = 'Modo Automático: Calibração de céu preto e estrelas pontuais ativas.';
                 return;
             }
 
@@ -536,7 +532,7 @@
                 sliderIso.min = caps.iso.min;
                 sliderIso.max = caps.iso.max;
                 sliderIso.step = caps.iso.step || 50;
-                const initIso = Math.min(caps.iso.max, 1600);
+                const initIso = Math.min(caps.iso.max, 1200);
                 sliderIso.value = initIso;
                 autoBoostConstraints.push({ iso: initIso });
 
@@ -578,30 +574,101 @@
 
             note.textContent = supportedCount > 0
                 ? `${supportedCount} controle(s) manual(is) do sensor ativado(s).`
-                : 'Sensor automático: O empilhamento progressivo somará o brilho dos quadros.';
+                : 'Sensor automático: Calibração de céu preto e estrelas pontuais ativas.';
         }
 
-        function detectBrightStars(rgbaData, w, h, maxStars = 12) {
+        /**
+         * ============================================================================
+         * 1. ESTIMA O FUNDO DO CÉU (SKY BACKGROUND EXTRACTION)
+         * Calcula o percentil 25 de cada canal RGB para isolar o cinza do céu/sensor
+         * ============================================================================
+         */
+        function estimateSkyBackground(rgbaData, w, h) {
+            const histR = new Uint32Array(256);
+            const histG = new Uint32Array(256);
+            const histB = new Uint32Array(256);
+            let sampleCount = 0;
+
+            const totalPixels = w * h;
+            for (let i = 0; i < totalPixels; i += 8) {
+                const p = i * 4;
+                histR[rgbaData[p]]++;
+                histG[rgbaData[p + 1]]++;
+                histB[rgbaData[p + 2]]++;
+                sampleCount++;
+            }
+
+            // Percentil 25 representa o fundo real do céu sem ser afetado pelas estrelas
+            const target = Math.floor(sampleCount * 0.25);
+            const findPercentile = (hist) => {
+                let acc = 0;
+                for (let v = 0; v < 256; v++) {
+                    acc += hist[v];
+                    if (acc >= target) return v;
+                }
+                return 0;
+            };
+
+            return {
+                r: findPercentile(histR),
+                g: findPercentile(histG),
+                b: findPercentile(histB)
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 2. DETECÇÃO ESTELAR COM CENTROIDE SUB-PIXEL E ÍNDICE DE NITIDEZ (FWHM)
+         * ============================================================================
+         */
+        function detectBrightStarsSubPixel(rgbaData, w, h, skyBg, maxStars = 14) {
             const candidates = [];
             const margin = Math.floor(Math.min(w, h) * 0.12);
             const step = 3;
+            const bgLum = 0.299 * skyBg.r + 0.587 * skyBg.g + 0.114 * skyBg.b;
 
             for (let y = margin; y < h - margin; y += step) {
                 for (let x = margin; x < w - margin; x += step) {
                     const idx = (y * w + x) * 4;
-                    const lum = 0.299 * rgbaData[idx] + 0.587 * rgbaData[idx + 1] + 0.114 * rgbaData[idx + 2];
+                    const lum = (0.299 * rgbaData[idx] + 0.587 * rgbaData[idx + 1] + 0.114 * rgbaData[idx + 2]) - bgLum;
 
-                    if (lum > 30) {
+                    if (lum > 28) {
                         let isPeak = true;
                         for (let dy = -2; dy <= 2 && isPeak; dy += 2) {
                             for (let dx = -2; dx <= 2; dx += 2) {
                                 if (dx === 0 && dy === 0) continue;
                                 const nIdx = ((y + dy) * w + (x + dx)) * 4;
-                                const nLum = 0.299 * rgbaData[nIdx] + 0.587 * rgbaData[nIdx + 1] + 0.114 * rgbaData[nIdx + 2];
+                                const nLum = (0.299 * rgbaData[nIdx] + 0.587 * rgbaData[nIdx + 1] + 0.114 * rgbaData[nIdx + 2]) - bgLum;
                                 if (nLum > lum) isPeak = false;
                             }
                         }
-                        if (isPeak) candidates.push({ x, y, brightness: lum });
+
+                        if (isPeak) {
+                            // Centroide ponderado pelo quadrado da luminância (alta precisão sub-pixel)
+                            let sumW = 0, sumX = 0, sumY = 0, ringSum = 0;
+                            for (let cy = -2; cy <= 2; cy++) {
+                                for (let cx = -2; cx <= 2; cx++) {
+                                    const cIdx = ((y + cy) * w + (x + cx)) * 4;
+                                    const cLum = Math.max(0, (0.299 * rgbaData[cIdx] + 0.587 * rgbaData[cIdx + 1] + 0.114 * rgbaData[cIdx + 2]) - bgLum);
+                                    const weight = cLum * cLum;
+                                    sumW += weight;
+                                    sumX += (x + cx) * weight;
+                                    sumY += (y + cy) * weight;
+                                    if (Math.abs(cx) === 2 || Math.abs(cy) === 2) ringSum += cLum;
+                                }
+                            }
+
+                            if (sumW > 0) {
+                                // Razão Pico / Halo: quanto maior, mais pontual e focada está a estrela
+                                const sharpness = lum / (1.0 + ringSum / 16.0);
+                                candidates.push({
+                                    x: sumX / sumW,
+                                    y: sumY / sumW,
+                                    brightness: lum,
+                                    sharpness
+                                });
+                            }
+                        }
                     }
                 }
             }
@@ -618,50 +685,78 @@
             return selected;
         }
 
-        function computeStarShift(rgbaData, w, h, refStars) {
-            if (!refStars || refStars.length === 0) return { dx: 0, dy: 0 };
+        /**
+         * Calcula deslocamento sub-pixel (dx, dy) e nitidez média do quadro atual
+         */
+        function computeSubPixelShiftAndSharpness(rgbaData, w, h, skyBg, refStars) {
+            if (!refStars || refStars.length === 0) return { dx: 0, dy: 0, sharpness: 1 };
 
-            const searchRadius = 28;
-            const votes = new Map();
+            const searchRadius = 26;
+            const bgLum = 0.299 * skyBg.r + 0.587 * skyBg.g + 0.114 * skyBg.b;
+            const shifts = [];
+            let totalSharpness = 0;
+            let validStars = 0;
 
             for (const ref of refStars) {
                 let bestScore = -1;
-                let bestDx = 0;
-                let bestDy = 0;
+                let peakX = Math.round(ref.x);
+                let peakY = Math.round(ref.y);
 
-                const minY = Math.max(2, ref.y - searchRadius);
-                const maxY = Math.min(h - 3, ref.y + searchRadius);
-                const minX = Math.max(2, ref.x - searchRadius);
-                const maxX = Math.min(w - 3, ref.x + searchRadius);
+                const minY = Math.max(3, peakY - searchRadius);
+                const maxY = Math.min(h - 4, peakY + searchRadius);
+                const minX = Math.max(3, peakX - searchRadius);
+                const maxX = Math.min(w - 4, peakX + searchRadius);
 
                 for (let y = minY; y <= maxY; y++) {
                     for (let x = minX; x <= maxX; x++) {
                         const idx = (y * w + x) * 4;
-                        const lum = 0.299 * rgbaData[idx] + 0.587 * rgbaData[idx + 1] + 0.114 * rgbaData[idx + 2];
+                        const lum = (0.299 * rgbaData[idx] + 0.587 * rgbaData[idx + 1] + 0.114 * rgbaData[idx + 2]) - bgLum;
                         if (lum > bestScore) {
                             bestScore = lum;
-                            bestDx = x - ref.x;
-                            bestDy = y - ref.y;
+                            peakX = x;
+                            peakY = y;
                         }
                     }
                 }
 
                 if (bestScore > 20) {
-                    const key = `${bestDx},${bestDy}`;
-                    votes.set(key, (votes.get(key) || 0) + 1);
+                    // Refinamento sub-pixel 3x3 ao redor do pico encontrado
+                    let sumW = 0, sumX = 0, sumY = 0, ringSum = 0;
+                    for (let cy = -1; cy <= 1; cy++) {
+                        for (let cx = -1; cx <= 1; cx++) {
+                            const cIdx = ((peakY + cy) * w + (peakX + cx)) * 4;
+                            const cLum = Math.max(0, (0.299 * rgbaData[cIdx] + 0.587 * rgbaData[cIdx + 1] + 0.114 * rgbaData[cIdx + 2]) - bgLum);
+                            const weight = cLum * cLum;
+                            sumW += weight;
+                            sumX += (peakX + cx) * weight;
+                            sumY += (peakY + cy) * weight;
+                            if (cx !== 0 || cy !== 0) ringSum += cLum;
+                        }
+                    }
+
+                    if (sumW > 0) {
+                        const subX = sumX / sumW;
+                        const subY = sumY / sumW;
+                        shifts.push({ dx: subX - ref.x, dy: subY - ref.y });
+                        totalSharpness += bestScore / (1.0 + ringSum / 8.0);
+                        validStars++;
+                    }
                 }
             }
 
-            let topVotes = 0;
-            let finalShift = { dx: 0, dy: 0 };
-            for (const [key, count] of votes.entries()) {
-                if (count > topVotes) {
-                    topVotes = count;
-                    const [dx, dy] = key.split(',').map(Number);
-                    finalShift = { dx, dy };
-                }
-            }
-            return finalShift;
+            if (shifts.length === 0) return { dx: 0, dy: 0, sharpness: 1 };
+
+            // Mediana dos deslocamentos sub-pixel (imune a outliers/raios cósmicos)
+            shifts.sort((a, b) => a.dx - b.dx);
+            const medDx = shifts[Math.floor(shifts.length / 2)].dx;
+            shifts.sort((a, b) => a.dy - b.dy);
+            const medDy = shifts[Math.floor(shifts.length / 2)].dy;
+
+            return {
+                dx: medDx,
+                dy: medDy,
+                sharpness: totalSharpness / Math.max(1, validStars)
+            };
         }
 
         function captureCurrentFrameData() {
@@ -672,7 +767,7 @@
         function triggerCapturePulse() {
             const border = document.getElementById('capturePulseBorder');
             border.classList.remove('flash-active');
-            void border.offsetWidth; // Reinicia animação CSS
+            void border.offsetWidth;
             border.classList.add('flash-active');
         }
 
@@ -700,12 +795,14 @@
             }
 
             document.getElementById('darkBtnLabel').textContent = `Parar (${state.darkFrameCount})`;
-            document.getElementById('badgeDark').textContent = `DARK: ${state.darkFrameCount}F`;
-            document.getElementById('badgeDark').classList.add('text-[#FF2A2A]', 'border-[#8B0000]');
-
             renderBufferToDisplay(state.masterDarkBuffer, state.integrationGain);
         }
 
+        /**
+         * ============================================================================
+         * 3. EMPILHAMENTO COM CALIBRAÇÃO DE FUNDO PRETO E INTERPOLAÇÃO SUB-PIXEL
+         * ============================================================================
+         */
         function processLightFrame() {
             const now = performance.now();
             const dt = state.lastFrameTimestamp > 0 ? (now - state.lastFrameTimestamp) / 1000 : state.estimatedFrameDurationSec;
@@ -716,44 +813,80 @@
             const w = state.width;
             const h = state.height;
 
+            // Mede o cinza de fundo do céu neste quadro
+            const skyBg = state.skyNeutralization ? estimateSkyBackground(data, w, h) : { r: 0, g: 0, b: 0 };
+
             let dx = 0;
             let dy = 0;
 
             if (state.alignEnabled) {
                 if (state.lightFrameCount === 0) {
-                    state.refStars = detectBrightStars(data, w, h, 14);
-                    document.getElementById('badgeAlign').textContent = `ALIGN: ON (${state.refStars.length}★)`;
+                    state.refStars = detectBrightStarsSubPixel(data, w, h, skyBg, 14);
+                    state.refSharpness = state.refStars.reduce((acc, s) => acc + s.sharpness, 0) / Math.max(1, state.refStars.length);
+                    document.getElementById('badgeAlign').textContent = `SUB-PX: ON (${state.refStars.length}★)`;
                 } else if (state.refStars.length > 0) {
-                    const shift = computeStarShift(data, w, h, state.refStars);
-                    dx = shift.dx;
-                    dy = shift.dy;
+                    const res = computeSubPixelShiftAndSharpness(data, w, h, skyBg, state.refStars);
+                    dx = res.dx;
+                    dy = res.dy;
+
+                    // Filtro Anti-Tremor: rejeita quadro se as estrelas perderam nitidez (vibração)
+                    if (state.qualityGateThreshold > 0 && state.refSharpness > 0) {
+                        if (res.sharpness < state.refSharpness * state.qualityGateThreshold) {
+                            state.rejectedFrameCount++;
+                            document.getElementById('rejectedCounter').textContent = `Desc: ${state.rejectedFrameCount}`;
+                            return; // Não soma quadro tremido!
+                        }
+                    }
                 }
             }
 
             state.lastShift = { dx, dy };
             const hasMasterDark = state.masterDarkBuffer !== null && state.darkFrameCount > 0;
 
-            // Soma cumulativa dos fótons de cada frame no buffer de 32 bits
-            for (let y = 0; y < h; y++) {
-                const srcY = y + dy;
-                if (srcY < 0 || srcY >= h) continue;
+            // Interpolação bilinear sub-pixel para manter estrelas perfeitamente redondas
+            const ix = Math.floor(dx);
+            const iy = Math.floor(dy);
+            const fx = dx - ix;
+            const fy = dy - iy;
+            const w00 = (1 - fx) * (1 - fy);
+            const w10 = fx * (1 - fy);
+            const w01 = (1 - fx) * fy;
+            const w11 = fx * fy;
 
-                for (let x = 0; x < w; x++) {
-                    const srcX = x + dx;
-                    if (srcX < 0 || srcX >= w) continue;
+            // Deixa 15% do pedestal do céu para preservar nebulosas muito tênues sem tornar o céu cinza
+            const bgSubR = skyBg.r * 0.85;
+            const bgSubG = skyBg.g * 0.85;
+            const bgSubB = skyBg.b * 0.85;
+
+            for (let y = 0; y < h - 1; y++) {
+                const sy = y + iy;
+                if (sy < 0 || sy >= h - 1) continue;
+
+                for (let x = 0; x < w - 1; x++) {
+                    const sx = x + ix;
+                    if (sx < 0 || sx >= w - 1) continue;
 
                     const dstIdx3 = (y * w + x) * 3;
-                    const srcIdx4 = (srcY * w + srcX) * 4;
+                    const p00 = (sy * w + sx) * 4;
+                    const p10 = p00 + 4;
+                    const p01 = p00 + w * 4;
+                    const p11 = p01 + 4;
 
-                    let r = data[srcIdx4];
-                    let g = data[srcIdx4 + 1];
-                    let b = data[srcIdx4 + 2];
+                    let r = data[p00] * w00 + data[p10] * w10 + data[p01] * w01 + data[p11] * w11;
+                    let g = data[p00 + 1] * w00 + data[p10 + 1] * w10 + data[p01 + 1] * w01 + data[p11 + 1] * w11;
+                    let b = data[p00 + 2] * w00 + data[p10 + 2] * w10 + data[p01 + 2] * w01 + data[p11 + 2] * w11;
 
+                    // 1. Subtrai Master Dark (ruído térmico)
                     if (hasMasterDark) {
-                        r = Math.max(0, r - state.masterDarkBuffer[dstIdx3]);
-                        g = Math.max(0, g - state.masterDarkBuffer[dstIdx3 + 1]);
-                        b = Math.max(0, b - state.masterDarkBuffer[dstIdx3 + 2]);
+                        r -= state.masterDarkBuffer[dstIdx3];
+                        g -= state.masterDarkBuffer[dstIdx3 + 1];
+                        b -= state.masterDarkBuffer[dstIdx3 + 2];
                     }
+
+                    // 2. Neutraliza o fundo cinza do céu
+                    r = Math.max(0, r - bgSubR);
+                    g = Math.max(0, g - bgSubG);
+                    b = Math.max(0, b - bgSubB);
 
                     state.lightSumBuffer[dstIdx3] += r;
                     state.lightSumBuffer[dstIdx3 + 1] += g;
@@ -769,6 +902,11 @@
             renderBufferToDisplay(state.lightSumBuffer, getCurrentLightMultiplier());
         }
 
+        /**
+         * ============================================================================
+         * 4. RENDERIZAÇÃO COM CONTRAÇÃO DE HALO ESTELAR (ESTRELAS PONTUAIS)
+         * ============================================================================
+         */
         function renderBufferToDisplay(buffer, scaleDivisor) {
             if (!buffer) return;
 
@@ -777,8 +915,9 @@
             const totalPixels = w * h;
 
             const bp = state.blackPoint;
-            const wp = Math.max(bp + 0.01, state.whitePoint);
+            const wp = Math.max(bp + 0.01, 1.0);
             const invRange = 1.0 / (wp - bp);
+            const tight = state.starTightening; // > 1.0 comprime halos e deixa núcleos estelares pontuais
             const stretch = state.stretchFactor;
             const useArcsinh = stretch > 1.0;
             const arcsinhNorm = useArcsinh ? 1.0 / Math.asinh(stretch) : 1.0;
@@ -791,22 +930,26 @@
             const histG = new Uint32Array(histBins);
             const histB = new Uint32Array(histBins);
 
-            let totalBrightnessSum = 0;
-
             for (let i = 0, p = 0; i < totalPixels; i++, p += 4) {
                 const idx3 = i * 3;
 
-                // Multiplica a soma acumulada pelo fator de exposição atual (clareando a cada frame!)
                 let r = (buffer[idx3] * scaleDivisor) / 255.0;
                 let g = (buffer[idx3 + 1] * scaleDivisor) / 255.0;
                 let b = (buffer[idx3 + 2] * scaleDivisor) / 255.0;
 
-                // Aplica corte de fundo do céu (Black Point) e teto (White Point)
+                // Corta o cinza residual do céu
                 r = Math.min(1.0, Math.max(0.0, (r - bp) * invRange));
                 g = Math.min(1.0, Math.max(0.0, (g - bp) * invRange));
                 b = Math.min(1.0, Math.max(0.0, (b - bp) * invRange));
 
-                // Curva Arcsinh para puxar nebulosas e detalhes fracos sem estourar estrelas
+                // Contração de halo (Star Tightening): suprime bordas difusas ao redor das estrelas
+                if (tight > 1.0) {
+                    r = Math.pow(r, tight);
+                    g = Math.pow(g, tight);
+                    b = Math.pow(b, tight);
+                }
+
+                // Curva Arcsinh preserva o núcleo pontual das estrelas enquanto levanta nebulosas
                 if (useArcsinh) {
                     r = Math.asinh(r * stretch) * arcsinhNorm;
                     g = Math.asinh(g * stretch) * arcsinhNorm;
@@ -838,19 +981,18 @@
                     histR[finalR >> 2]++;
                     histG[finalG >> 2]++;
                     histB[finalB >> 2]++;
-                    totalBrightnessSum += (finalR + finalG + finalB) / 3;
                 }
             }
 
             displayCtx.putImageData(outImg, 0, 0);
 
-            // Desenha marcadores nas estrelas-guia detectadas
+            // Mira fina sobre as estrelas-guia sub-pixel
             if (state.mode === 'stacking' && state.alignEnabled && state.refStars.length > 0) {
-                displayCtx.strokeStyle = 'rgba(0, 255, 100, 0.5)';
-                displayCtx.lineWidth = 1.5;
+                displayCtx.strokeStyle = 'rgba(0, 255, 120, 0.45)';
+                displayCtx.lineWidth = 1.2;
                 for (const s of state.refStars) {
                     displayCtx.beginPath();
-                    displayCtx.arc(s.x, s.y, 10, 0, Math.PI * 2);
+                    displayCtx.arc(s.x, s.y, 8, 0, Math.PI * 2);
                     displayCtx.stroke();
                 }
             }
@@ -897,12 +1039,13 @@
                     const imgData = captureCurrentFrameData();
                     const data = imgData.data;
                     const totalPixels = state.width * state.height;
+                    const skyBg = state.skyNeutralization ? estimateSkyBackground(data, state.width, state.height) : { r: 0, g: 0, b: 0 };
 
                     for (let i = 0, p = 0; i < totalPixels; i++, p += 4) {
                         const idx3 = i * 3;
-                        state.previewBuffer[idx3] = data[p];
-                        state.previewBuffer[idx3 + 1] = data[p + 1];
-                        state.previewBuffer[idx3 + 2] = data[p + 2];
+                        state.previewBuffer[idx3] = Math.max(0, data[p] - skyBg.r * 0.85);
+                        state.previewBuffer[idx3 + 1] = Math.max(0, data[p + 1] - skyBg.g * 0.85);
+                        state.previewBuffer[idx3 + 2] = Math.max(0, data[p + 2] - skyBg.b * 0.85);
                     }
                     renderBufferToDisplay(state.previewBuffer, state.integrationGain);
                 }
@@ -911,19 +1054,16 @@
             requestAnimationFrame(tick);
         }
 
-        function toggleAccumulationMode() {
-            const btn = document.getElementById('accumModeLabel');
-            if (state.accumMode === 'progressive') {
-                state.accumMode = 'average';
-                btn.textContent = '⚖️ Soma: MÉDIA';
-                showToast('Modo Média: reduz ruído mantendo brilho fixo.', 2500);
+        function toggleSkyNeutralization() {
+            state.skyNeutralization = !state.skyNeutralization;
+            const btn = document.getElementById('skyCalLabel');
+            const badge = document.getElementById('badgeSkyCal');
+            if (state.skyNeutralization) {
+                btn.textContent = '🌌 Céu Preto: ON';
+                badge.textContent = 'CÉU PRETO: ON';
             } else {
-                state.accumMode = 'progressive';
-                btn.textContent = '☀️ Soma: PROGRESSIVA';
-                showToast('Modo Progressivo: cada frame empilhado aumenta o brilho!', 2500);
-            }
-            if (state.lightFrameCount > 0) {
-                renderBufferToDisplay(state.lightSumBuffer, getCurrentLightMultiplier());
+                btn.textContent = '🌌 Céu Preto: OFF';
+                badge.textContent = 'CÉU PRETO: OFF';
             }
         }
 
@@ -964,12 +1104,12 @@
                 stopCaptureLoop();
                 state.mode = 'idle';
                 updateControlStates();
-                showToast(`Master Dark pronto (${state.darkFrameCount} quadros).`, 3000);
+                showToast(`Master Dark calibrado (${state.darkFrameCount} quadros).`, 3000);
             } else {
                 stopCaptureLoop();
                 state.mode = 'darks';
                 updateControlStates();
-                showToast('Tampe totalmente a lente para capturar Darks.', 3500);
+                showToast('Tampe totalmente a lente para calibrar o ruído térmico (Darks).', 3500);
                 runCaptureStep();
             }
         }
@@ -994,32 +1134,34 @@
             const badge = document.getElementById('badgeAlign');
 
             if (state.alignEnabled) {
-                btnLabel.textContent = '✦ Align: ON';
-                badge.textContent = `ALIGN: ON (${state.refStars.length}★)`;
+                btnLabel.textContent = '✦ Sub-Px: ON';
+                badge.textContent = `SUB-PX: ON (${state.refStars.length}★)`;
                 badge.classList.replace('text-[#7a1c1c]', 'text-[#d43838]');
             } else {
-                btnLabel.textContent = '✦ Align: OFF';
-                badge.textContent = 'ALIGN: OFF';
+                btnLabel.textContent = '✦ Sub-Px: OFF';
+                badge.textContent = 'SUB-PX: OFF';
                 badge.classList.replace('text-[#d43838]', 'text-[#7a1c1c]');
             }
         }
 
         function resetStack() {
             openConfirmModal(
-                'Zerar Luz Acumulada?',
-                'Isso apagará os quadros somados e reiniciará o medidor de luz.',
+                'Zerar Pilha de Imagens?',
+                'Isso apagará os quadros empilhados e reiniciará a calibração estelar.',
                 () => {
                     stopCaptureLoop();
                     state.mode = 'idle';
                     state.lightSumBuffer.fill(0);
                     state.lightFrameCount = 0;
+                    state.rejectedFrameCount = 0;
                     state.totalExposureSec = 0;
                     state.refStars = [];
-                    state.lastShift = { dx: 0, dy: 0 };
-                    document.getElementById('badgeAlign').textContent = state.alignEnabled ? 'ALIGN: ON (0★)' : 'ALIGN: OFF';
+                    state.refSharpness = 0;
+                    document.getElementById('rejectedCounter').textContent = 'Desc: 0';
+                    document.getElementById('badgeAlign').textContent = state.alignEnabled ? 'SUB-PX: ON (0★)' : 'SUB-PX: OFF';
                     updateTelemetryUI();
                     updateControlStates();
-                    showToast('Medidor zerado.', 2000);
+                    showToast('Pilha reiniciada.', 2000);
                 }
             );
         }
@@ -1067,8 +1209,8 @@
                 mainIcon.textContent = '❚❚';
                 mainBtn.classList.add('bg-[#FF2A2A]');
                 statusDot.classList.add('bg-[#FF2A2A]', 'recording-dot');
-                badgeMode.textContent = 'MODO: SOMANDO LUZ';
-                photonStatus.textContent = '☀️ CAPTANDO E SOMANDO FÓTONS...';
+                badgeMode.textContent = 'MODO: EMPILHANDO';
+                photonStatus.textContent = '☀️ CAPTANDO E CALIBRANDO...';
             } else if (state.mode === 'darks') {
                 mainText.textContent = 'Captar Luz';
                 mainIcon.textContent = '●';
@@ -1081,7 +1223,7 @@
                 mainIcon.textContent = '●';
                 mainBtn.classList.remove('bg-[#FF2A2A]');
                 statusDot.classList.remove('bg-[#FF2A2A]', 'recording-dot');
-                badgeMode.textContent = state.lightFrameCount > 0 ? 'MODO: PAUSADO' : 'MODO: VISÃO NOTURNA';
+                badgeMode.textContent = state.lightFrameCount > 0 ? 'MODO: PAUSADO' : 'MODO: LIVE VIEW';
                 photonStatus.textContent = state.lightFrameCount > 0 ? '❚❚ SOMA PAUSADA' : '● PRONTO PARA CAPTAR LUZ';
                 darkBtnLabel.textContent = `⬛ Darks (${state.darkFrameCount})`;
             }
@@ -1092,14 +1234,12 @@
             document.getElementById('frameCounter').textContent = `${n} frame${n === 1 ? '' : 's'}`;
             document.getElementById('integrationTime').textContent = `${state.totalExposureSec.toFixed(1)}s`;
 
-            // Calcula o ganho luminoso acumulado em relação a 1 único quadro
             const mult = n > 0 ? (getCurrentLightMultiplier() * n) / state.integrationGain : 1.0;
             const pctGain = Math.round((mult - 1.0) * 100);
 
             document.getElementById('lightGainBadge').textContent = `LUZ: ${mult.toFixed(1)}x`;
             document.getElementById('photonPercentText').textContent = `+${pctGain}%`;
 
-            // Atualiza barra de progresso luminosa (enche progressivamente até 100 frames)
             const barWidth = n === 0 ? 2 : Math.min(100, 8 + Math.log2(n + 1) * 14);
             document.getElementById('photonProgressBar').style.width = `${barWidth}%`;
         }
@@ -1137,9 +1277,9 @@
                 reRender();
             };
 
-            document.getElementById('sliderWhite').oninput = (e) => {
-                state.whitePoint = parseFloat(e.target.value);
-                document.getElementById('valWhite').textContent = state.whitePoint.toFixed(2);
+            document.getElementById('sliderStarTight').oninput = (e) => {
+                state.starTightening = parseFloat(e.target.value);
+                document.getElementById('valStarTight').textContent = state.starTightening.toFixed(2);
                 reRender();
             };
 
@@ -1153,6 +1293,12 @@
                 state.integrationGain = parseFloat(e.target.value);
                 document.getElementById('valGain').textContent = `${state.integrationGain.toFixed(1)}x`;
                 reRender();
+            };
+
+            document.getElementById('sliderQualityGate').oninput = (e) => {
+                const pct = parseInt(e.target.value);
+                state.qualityGateThreshold = pct / 100.0;
+                document.getElementById('valSharpnessGate').textContent = `${pct}%`;
             };
 
             document.getElementById('sliderInterval').oninput = (e) => {
