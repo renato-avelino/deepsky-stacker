@@ -129,7 +129,7 @@
                 <span id="frameCounter" class="font-bold text-[#FF2A2A]">0 / 20 frames</span>
                 <span>|</span>
                 <span id="integrationTime">0.0s</span>
-                <span id="lightGainBadge" class="text-[10px] px-1.5 py-0.2 rounded bg-[#240000] text-[#FF2A2A] font-bold">LUZ: 1.0x</span>
+                <span id="lightGainBadge" class="text-[10px] px-1.5 py-0.2 rounded bg-[#240000] text-[#FF2A2A] font-bold">SNR: 1.0x</span>
             </div>
         </div>
 
@@ -187,13 +187,16 @@
             <button onclick="hideToast()" class="text-[#FF2A2A] font-bold px-1.5">✕</button>
         </div>
 
-        <!-- Badges de Status (Canto inferior esquerdo) -->
+        <!-- Badges de Status e Espectro de Gases (Canto inferior esquerdo) -->
         <div class="absolute bottom-2 left-2 flex flex-col gap-1 pointer-events-none z-20">
             <span id="badgeMode" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-black/85 border border-[#4a0000] text-[#FF2A2A]">
                 LIVE VIEW
             </span>
-            <span id="badgeHardware" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-[#030b1f] border border-[#1d3b7a] text-[#6ba3ff]">
-                HW: SENSOR + COR ESTELAR
+            <span id="badgeGasSpectrum" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-[#0a041a]/90 border border-[#4c1d95] text-[#c4b5fd]">
+                GÁS: AGUARDANDO
+            </span>
+            <span id="badgeSharpnessBoost" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-[#03141a]/90 border border-[#0e7490] text-[#67e8f9]">
+                NITIDEZ: 0%
             </span>
         </div>
 
@@ -224,7 +227,7 @@
                 1. Sessão & Ocular
             </button>
             <button id="tabBtnStretch" onclick="switchTab('stretch')" class="py-2.5 text-center border-b-2 border-transparent text-[#7a1c1c]">
-                2. Cor Estrelas & Céu
+                2. Gases, Cor & Nitidez
             </button>
             <button id="tabBtnCamera" onclick="switchTab('camera')" class="py-2.5 text-center border-b-2 border-transparent text-[#7a1c1c]">
                 3. Hardware Celular
@@ -233,7 +236,7 @@
 
         <div class="p-3 h-36 overflow-y-auto no-scrollbar">
             
-            <!-- ABA 1: TEMPO DE EXPOSIÇÃO, FRAMES E DIÂMETRO DA OCULAR -->
+            <!-- ABA 1: TEMPO DE EXPOSIÇÃO E FRAMES -->
             <div id="tabCapture" class="space-y-2.5">
                 <div class="grid grid-cols-2 gap-2">
                     <div class="bg-[#120000] border border-[#4a0000] rounded-xl p-2 flex flex-col justify-between">
@@ -276,9 +279,16 @@
                 </div>
             </div>
 
-            <!-- ABA 2: COR NATURAL DAS ESTRELAS, CÉU PRETO AZULADO & SPIKES -->
+            <!-- ABA 2: SEPARAÇÃO ESPECTRAL (GASES H-α / O-III), COR DAS ESTRELAS & NITIDEZ PROGRESSIVA -->
             <div id="tabStretch" class="hidden space-y-2">
                 <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span>Gases (H-α / O-III)</span>
+                            <span id="valNebulaGas" class="font-mono-astro text-[#c4b5fd]">1.55x</span>
+                        </div>
+                        <input type="range" id="sliderNebulaGas" min="0.8" max="2.6" step="0.05" value="1.55">
+                    </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
                             <span>Cor Real Estrelas</span>
@@ -286,12 +296,22 @@
                         </div>
                         <input type="range" id="sliderStarColor" min="0.8" max="2.5" step="0.05" value="1.45">
                     </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Tom Azul Céu</span>
-                            <span id="valSkyBlue" class="font-mono-astro text-[#6ba3ff]">35%</span>
+                            <span>Nitidez Progressiva</span>
+                            <span id="valProgSharp" class="font-mono-astro text-[#67e8f9]">Auto (1.0x)</span>
                         </div>
-                        <input type="range" id="sliderSkyBlue" min="0" max="100" step="5" value="35">
+                        <input type="range" id="sliderProgSharp" min="0" max="2.0" step="0.1" value="1.0">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span>Arcsinh (Nebulosas)</span>
+                            <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">3.5x</span>
+                        </div>
+                        <input type="range" id="sliderStretch" min="1" max="25" step="0.5" value="3.5">
                     </div>
                 </div>
 
@@ -305,20 +325,20 @@
                     </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Estrelas Pontuais</span>
-                            <span id="valStarTight" class="font-mono-astro text-[#FF2A2A]">1.35</span>
+                            <span>Tom Azul Céu</span>
+                            <span id="valSkyBlue" class="font-mono-astro text-[#6ba3ff]">30%</span>
                         </div>
-                        <input type="range" id="sliderStarTight" min="1.0" max="2.5" step="0.05" value="1.35">
+                        <input type="range" id="sliderSkyBlue" min="0" max="100" step="5" value="30">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Arcsinh (Nebulosas)</span>
-                            <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">3.2x</span>
+                            <span>Estrelas Pontuais</span>
+                            <span id="valStarTight" class="font-mono-astro text-[#FF2A2A]">1.35</span>
                         </div>
-                        <input type="range" id="sliderStretch" min="1" max="25" step="0.5" value="3.2">
+                        <input type="range" id="sliderStarTight" min="1.0" max="2.5" step="0.05" value="1.35">
                     </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
@@ -404,14 +424,14 @@
         <div class="bg-[#0a0000] border border-[#8B0000] rounded-2xl p-4 max-w-lg w-full shadow-2xl flex flex-col max-h-[90dvh]">
             <div class="flex justify-between items-center border-b border-[#3d0000] pb-2 mb-2.5">
                 <div>
-                    <h3 class="text-sm font-bold text-[#FF2A2A] uppercase tracking-wider">📖 Catálogo & Identificação</h3>
-                    <p class="text-[10px] text-[#b82828]">Toque em Identificar Alvo ou escolha manualmente abaixo</p>
+                    <h3 class="text-sm font-bold text-[#FF2A2A] uppercase tracking-wider">📖 Catálogo & Espectro</h3>
+                    <p class="text-[10px] text-[#b82828]">Identificação automática de nebulosas (H-α / O-III) e aglomerados</p>
                 </div>
                 <button onclick="closeCatalogModal()" class="px-2.5 py-1 rounded-lg border border-[#4a0000] text-xs text-[#FF2A2A]">Fechar</button>
             </div>
 
             <button onclick="closeCatalogModal(); autoIdentifySkyObject();" class="w-full py-2 mb-2.5 rounded-xl bg-[#071838] border border-[#3b82f6] text-xs font-bold text-[#93c5fd] uppercase">
-                🔍 Analisar Campo Atual & Identificar Automaticamente
+                🔍 Analisar Gases & Estrelas no Campo Atual
             </button>
 
             <div class="flex gap-1.5 mb-2.5 overflow-x-auto no-scrollbar shrink-0">
@@ -486,8 +506,7 @@
 
     <script>
         /**
-         * CATÁLOGO COM SAZONALIDADE (MESES VISÍVEIS NO SUL) E ASSINATURA FOTOMÉTRICA
-         * Para identificação automática inteligente do campo observado
+         * CATÁLOGO COM SAZONALIDADE E ASSINATURA ESPECTRAL DE GASES (H-alfa / O-III / Reflexão)
          */
         const ASTRO_CATALOG = [
             {
@@ -497,8 +516,8 @@
                 constellation: 'Órion',
                 mag: '4.0',
                 months: [10, 11, 12, 1, 2, 3],
-                tip32mm: 'Visível agora no céu de verão! Use 3s a 4s por frame para revelar as asas externas e as cores azul/magenta sem estourar o Trapézio.',
-                preset: { expSec: 3, frames: 20, black: 0.08, skyBlue: 35, tight: 1.30, stretch: 5.5, starColor: 1.50, gain: 2.5, spikes: 35 }
+                tip32mm: 'Rica em H-alfa (magenta/rubi) nas asas externas e O-III (ciano sutil) no núcleo do Trapézio. A nitidez progressiva revela os veios escuros da Boca do Peixe.',
+                preset: { expSec: 3, frames: 20, black: 0.08, skyBlue: 30, tight: 1.30, stretch: 5.5, starColor: 1.50, gasBoost: 1.65, progSharp: 1.1, gain: 2.5, spikes: 35 }
             },
             {
                 code: 'M45',
@@ -507,8 +526,8 @@
                 constellation: 'Touro',
                 mag: '1.6',
                 months: [10, 11, 12, 1, 2, 3],
-                tip32mm: 'Estrelas quentes tipo B azul-safira! A preservação de cor estelar destaca o azul intenso das Sete Irmãs.',
-                preset: { expSec: 3, frames: 20, black: 0.07, skyBlue: 45, tight: 1.40, stretch: 3.8, starColor: 1.65, gain: 2.2, spikes: 50 }
+                tip32mm: 'Estrelas quentes tipo B azul-safira cercadas por nebulosa de reflexão azulada (Mérope e Maia).',
+                preset: { expSec: 3, frames: 20, black: 0.07, skyBlue: 40, tight: 1.40, stretch: 4.0, starColor: 1.65, gasBoost: 1.50, progSharp: 1.0, gain: 2.2, spikes: 50 }
             },
             {
                 code: 'NGC 3372',
@@ -517,8 +536,8 @@
                 constellation: 'Carina',
                 mag: '1.0',
                 months: [12, 1, 2, 3, 4, 5, 6],
-                tip32mm: 'Brilhante no céu austral. Enquadra perfeitamente no campo circular da ocular de 32mm.',
-                preset: { expSec: 3, frames: 20, black: 0.09, skyBlue: 35, tight: 1.35, stretch: 4.5, starColor: 1.50, gain: 2.2, spikes: 40 }
+                tip32mm: 'Emissão intensa de H-alfa e S-II com pilares de poeira escura esculpidos por estrelas massivas.',
+                preset: { expSec: 3, frames: 20, black: 0.09, skyBlue: 30, tight: 1.35, stretch: 4.8, starColor: 1.50, gasBoost: 1.65, progSharp: 1.1, gain: 2.2, spikes: 40 }
             },
             {
                 code: 'NGC 4755',
@@ -527,8 +546,8 @@
                 constellation: 'Cruzeiro do Sul',
                 mag: '4.2',
                 months: [2, 3, 4, 5, 6, 7],
-                tip32mm: 'Contraste incrível entre estrelas azuis jovens e a supergigante vermelha Kappa Crucis no centro.',
-                preset: { expSec: 2, frames: 15, black: 0.06, skyBlue: 45, tight: 1.50, stretch: 2.2, starColor: 1.75, gain: 1.8, spikes: 45 }
+                tip32mm: 'Contraste entre estrelas azuis jovens e a supergigante vermelha Kappa Crucis no centro.',
+                preset: { expSec: 2, frames: 15, black: 0.06, skyBlue: 40, tight: 1.50, stretch: 2.2, starColor: 1.75, gasBoost: 1.15, progSharp: 1.0, gain: 1.8, spikes: 45 }
             },
             {
                 code: 'NGC 5139',
@@ -537,8 +556,8 @@
                 constellation: 'Centauro',
                 mag: '3.7',
                 months: [3, 4, 5, 6, 7, 8],
-                tip32mm: 'Milhares de estrelas douradas e azuladas resolvidas no campo circular com contração estelar 1.65.',
-                preset: { expSec: 2, frames: 20, black: 0.07, skyBlue: 40, tight: 1.65, stretch: 2.2, starColor: 1.35, gain: 1.8, spikes: 0 }
+                tip32mm: 'Milhares de estrelas douradas e azuladas resolvidas no núcleo conforme a nitidez progressiva sobe.',
+                preset: { expSec: 2, frames: 20, black: 0.07, skyBlue: 35, tight: 1.65, stretch: 2.4, starColor: 1.35, gasBoost: 1.10, progSharp: 1.2, gain: 1.8, spikes: 0 }
             },
             {
                 code: 'M8',
@@ -547,8 +566,8 @@
                 constellation: 'Sagitário',
                 mag: '6.0',
                 months: [5, 6, 7, 8, 9, 10],
-                tip32mm: 'Nebulosa de emissão rica em hidrogênio vermelho com aglomerado aberto NGC 6530 embutido.',
-                preset: { expSec: 4, frames: 25, black: 0.10, skyBlue: 30, tight: 1.30, stretch: 6.5, starColor: 1.55, gain: 2.8, spikes: 25 }
+                tip32mm: 'Nebulosa de emissão rica em H-alfa com canal escuro central e aglomerado NGC 6530.',
+                preset: { expSec: 4, frames: 25, black: 0.10, skyBlue: 28, tight: 1.30, stretch: 6.5, starColor: 1.55, gasBoost: 1.70, progSharp: 1.1, gain: 2.8, spikes: 25 }
             },
             {
                 code: 'M20',
@@ -557,8 +576,8 @@
                 constellation: 'Sagitário',
                 mag: '6.3',
                 months: [5, 6, 7, 8, 9, 10],
-                tip32mm: 'Combina emissão vermelha e reflexão azulada. Exige 4s por frame.',
-                preset: { expSec: 4, frames: 25, black: 0.10, skyBlue: 35, tight: 1.35, stretch: 7.0, starColor: 1.60, gain: 3.0, spikes: 0 }
+                tip32mm: 'Combina emissão H-alfa vermelha dividida por 3 faixas de poeira e reflexão azulada.',
+                preset: { expSec: 4, frames: 25, black: 0.10, skyBlue: 32, tight: 1.35, stretch: 7.0, starColor: 1.60, gasBoost: 1.75, progSharp: 1.1, gain: 3.0, spikes: 0 }
             },
             {
                 code: 'M7',
@@ -567,8 +586,8 @@
                 constellation: 'Escorpião',
                 mag: '3.3',
                 months: [5, 6, 7, 8, 9, 10],
-                tip32mm: 'Estrelas brilhantes com cores bem definidas no ferrão do Escorpião.',
-                preset: { expSec: 2, frames: 15, black: 0.08, skyBlue: 40, tight: 1.55, stretch: 2.0, starColor: 1.45, gain: 1.8, spikes: 35 }
+                tip32mm: 'Estrelas brilhantes com cores espectrais bem separadas no ferrão do Escorpião.',
+                preset: { expSec: 2, frames: 15, black: 0.08, skyBlue: 35, tight: 1.55, stretch: 2.0, starColor: 1.45, gasBoost: 1.15, progSharp: 1.0, gain: 1.8, spikes: 35 }
             },
             {
                 code: 'M104',
@@ -577,18 +596,8 @@
                 constellation: 'Virgem',
                 mag: '8.0',
                 months: [3, 4, 5, 6, 7],
-                tip32mm: 'Use 5s por frame e céu preto azulado para destacar o halo e a faixa de poeira.',
-                preset: { expSec: 5, frames: 30, black: 0.12, skyBlue: 35, tight: 1.40, stretch: 6.0, starColor: 1.25, gain: 3.2, spikes: 0 }
-            },
-            {
-                code: 'NGC 5128',
-                name: 'Centaurus A',
-                type: 'galaxy',
-                constellation: 'Centauro',
-                mag: '6.8',
-                months: [3, 4, 5, 6, 7, 8],
-                tip32mm: 'Galáxia elíptica gigante cortada por uma banda escura de poeira.',
-                preset: { expSec: 4, frames: 25, black: 0.11, skyBlue: 35, tight: 1.40, stretch: 5.5, starColor: 1.30, gain: 2.8, spikes: 0 }
+                tip32mm: 'A nitidez progressiva destaca a faixa equatorial de poeira escura cruzando o bojo dourado.',
+                preset: { expSec: 5, frames: 30, black: 0.12, skyBlue: 30, tight: 1.40, stretch: 6.0, starColor: 1.25, gasBoost: 1.35, progSharp: 1.2, gain: 3.2, spikes: 0 }
             },
             {
                 code: 'LUA',
@@ -597,8 +606,8 @@
                 constellation: 'Sistema Solar',
                 mag: '-12.7',
                 months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-                tip32mm: 'Alvo muito brilhante! Ganho em 1.0x, Arcsinh desligado e 10 frames de 1s para limpar a turbulência.',
-                preset: { expSec: 1, frames: 10, black: 0.03, skyBlue: 0, tight: 1.15, stretch: 1.0, starColor: 1.25, gain: 1.0, spikes: 0 }
+                tip32mm: 'Alvo brilhante! Realça cores minerais dos mares lunares (titânio azulado vs ferro alaranjado) e nitidez nas crateras.',
+                preset: { expSec: 1, frames: 10, black: 0.03, skyBlue: 0, tight: 1.15, stretch: 1.0, starColor: 1.35, gasBoost: 1.35, progSharp: 1.3, gain: 1.0, spikes: 0 }
             }
         ];
 
@@ -617,7 +626,6 @@
             videoTrack: null,
             wakeLock: null,
 
-            // Hardware do celular detectado
             hwCapabilities: {
                 manualFocus: false,
                 manualIso: false,
@@ -638,6 +646,7 @@
             subFrameCount: 0,
             lightSumBuffer: null,
             previewBuffer: null,
+            smoothWorkBuffer: null, // Buffer auxiliar para separação espacial (gás difuso vs detalhe fino)
             lightFrameCount: 0,
             rejectedFrameCount: 0,
             totalExposureSec: 0,
@@ -658,12 +667,13 @@
             refSharpness: 0,
             lastShift: { dx: 0, dy: 0 },
 
-            nightColorMode: 'rgb',
             blackPoint: 0.08,
-            skyBlueTint: 35,
+            skyBlueTint: 30,
             starTightening: 1.35,
-            stretchFactor: 3.2,
-            starColorBoost: 1.45,     // Preserva e realça as cores naturais de cada estrela (O, B, A, F, G, K, M)
+            stretchFactor: 3.5,
+            starColorBoost: 1.45,
+            nebulaGasBoost: 1.55,      // Realce seletivo das bandas de emissão (H-alfa, O-III, Reflexão)
+            progressiveSharpness: 1.0, // Multiplicador da nitidez que escala com sqrt(N) frames
             integrationGain: 2.2,
             spikeIntensity: 0,
             spikeStyle: '4-45'
@@ -671,23 +681,21 @@
 
         /**
          * ============================================================================
-         * 1. IDENTIFICAÇÃO AUTOMÁTICA DE OBJETOS DO CÉU (ANÁLISE FOTOMÉTRICA + DATA)
+         * 1. ANÁLISE ESPECTRAL DOS GASES (H-alfa, O-III, Reflexão) & AUTO-IDENTIFICAÇÃO
          * ============================================================================
          */
-        function autoIdentifySkyObject() {
-            const buf = state.lightFrameCount > 0 ? state.lightSumBuffer : state.previewBuffer;
-            const scale = state.lightFrameCount > 0 ? getCurrentLightMultiplier() : state.integrationGain;
-            if (!buf) return;
-
+        function analyzeSpectralGases(buf, scale) {
             const w = state.width;
             const h = state.height;
             const cx = w / 2;
             const cy = h / 2;
             const radius = Math.min(w, h) * 0.45;
 
+            let haEnergy = 0;   // Vermelho / Hidrogênio-Alfa
+            let oiiiEnergy = 0; // Verde-Ciano / Oxigênio-III
+            let refEnergy = 0;  // Azul / Reflexão
             let starPixels = 0;
             let diffusePixels = 0;
-            let totalRed = 0, totalGreen = 0, totalBlue = 0;
             let coreLumSum = 0, coreSamples = 0;
             let sampled = 0;
 
@@ -707,42 +715,68 @@
                         coreSamples++;
                     }
 
-                    if (lum > 195) starPixels++;
-                    else if (lum > 38) diffusePixels++;
-
-                    totalRed += r;
-                    totalGreen += g;
-                    totalBlue += b;
+                    if (lum > 195) {
+                        starPixels++;
+                    } else if (lum > 30) {
+                        diffusePixels++;
+                        haEnergy += Math.max(0, r - 0.5 * (g + b));
+                        oiiiEnergy += Math.max(0, 0.55 * g + 0.45 * b - r);
+                        refEnergy += Math.max(0, b - 0.6 * (r + g));
+                    }
                     sampled++;
                 }
             }
 
-            if (sampled === 0) return;
+            if (sampled === 0) return null;
 
-            const meanCoreLum = coreLumSum / Math.max(1, coreSamples);
-            const starRatio = starPixels / sampled;
-            const diffuseRatio = diffusePixels / sampled;
-            const redDominance = totalRed / Math.max(1, totalBlue);
+            const badgeGas = document.getElementById('badgeGasSpectrum');
+            const totalGas = haEnergy + oiiiEnergy + refEnergy;
+            let gasLabel = 'CAMPO ESTELAR';
 
-            // Classifica a assinatura física do alvo observado
+            if (totalGas > sampled * 1.2) {
+                const parts = [];
+                if (haEnergy > totalGas * 0.32) parts.push('H-α');
+                if (oiiiEnergy > totalGas * 0.28) parts.push('O-III');
+                if (refEnergy > totalGas * 0.32) parts.push('REFL');
+                gasLabel = parts.length > 0 ? `GÁS: ${parts.join(' + ')}` : 'GÁS: EMISSÃO MISTA';
+            }
+            badgeGas.textContent = gasLabel;
+
+            return {
+                meanCoreLum: coreLumSum / Math.max(1, coreSamples),
+                starRatio: starPixels / sampled,
+                diffuseRatio: diffusePixels / sampled,
+                haDominant: haEnergy > oiiiEnergy && haEnergy > refEnergy,
+                refDominant: refEnergy > haEnergy * 1.15,
+                gasLabel
+            };
+        }
+
+        function autoIdentifySkyObject() {
+            const buf = state.lightFrameCount > 0 ? state.lightSumBuffer : state.previewBuffer;
+            const scale = state.lightFrameCount > 0 ? getCurrentLightMultiplier() : state.integrationGain;
+            if (!buf) return;
+
+            const spec = analyzeSpectralGases(buf, scale);
+            if (!spec) return;
+
             let detectedType = 'cluster';
-            let reason = 'Múltiplos pontos estelares concentrados';
+            let reason = 'Múltiplas estrelas pontuais';
 
-            if (meanCoreLum > 175 && diffuseRatio > 0.35) {
+            if (spec.meanCoreLum > 175 && spec.diffuseRatio > 0.35) {
                 detectedType = 'solar';
-                reason = 'Disco extenso de alta luminância superficial';
-            } else if (diffuseRatio > 0.08 && redDominance > 1.12) {
+                reason = 'Superfície estendida de alta luminância';
+            } else if (spec.diffuseRatio > 0.06 && (spec.haDominant || spec.refDominant)) {
                 detectedType = 'nebula';
-                reason = 'Emissão difusa rica em Hidrogênio-Alfa (H-II)';
-            } else if (diffuseRatio > 0.05 && starRatio < 0.015) {
+                reason = `Nebulosidade detectada (${spec.gasLabel})`;
+            } else if (spec.diffuseRatio > 0.05 && spec.starRatio < 0.015) {
                 detectedType = 'galaxy';
-                reason = 'Núcleo difuso elíptico com halo suave';
+                reason = 'Núcleo difuso elíptico';
             } else {
                 detectedType = 'cluster';
-                reason = 'Campo rico em estrelas pontuais de várias cores';
+                reason = 'Campo rico em estrelas pontuais';
             }
 
-            // Filtra os candidatos do catálogo visíveis no mês atual (Dezembro = mês 12 -> Órion/Plêiades em destaque!)
             const currentMonth = new Date().getMonth() + 1;
             const candidates = ASTRO_CATALOG.filter(obj => obj.type === detectedType);
             const seasonalMatch = candidates.find(obj => obj.months.includes(currentMonth)) || candidates[0];
@@ -751,7 +785,7 @@
                 selectCatalogObject(seasonalMatch.code, true);
                 const msg = `Identificado: ${seasonalMatch.code} (${seasonalMatch.name}) — ${reason}.`;
                 showToast(msg, 5000);
-                speakNotification(`Objeto identificado: ${seasonalMatch.name}, na constelação de ${seasonalMatch.constellation}. Calibração automática aplicada.`);
+                speakNotification(`Objeto identificado: ${seasonalMatch.name}. Gases e estrelas calibrados.`);
             }
         }
 
@@ -773,7 +807,7 @@
                 wrapper.style.height = 'min(88vw, 48dvh)';
                 pulse.classList.add('rounded-full');
                 btn.textContent = '⭕ Ocular';
-                showToast('Modo Ocular Circular ativado (campo do focalizador).', 2500);
+                showToast('Modo Ocular Circular ativado.', 2500);
             } else {
                 wrapper.classList.remove('eyepiece-frame');
                 wrapper.classList.add('rect-frame');
@@ -916,10 +950,10 @@
                     <p class="text-[11px] text-[#b82828] leading-snug">${obj.tip32mm}</p>
                     <div class="flex justify-between items-center pt-1 mt-0.5 border-t border-[#290000]">
                         <span class="font-mono-astro text-[9px] text-[#7a1c1c]">
-                            Preset: ${obj.preset.frames}x${obj.preset.expSec}s | Cor ${obj.preset.starColor}x
+                            Preset: ${obj.preset.frames}x${obj.preset.expSec}s | Gás ${obj.preset.gasBoost}x
                         </span>
                         <button onclick="selectCatalogObject('${obj.code}')" class="px-3 py-1 rounded-lg bg-[#8B0000] border border-[#FF2A2A] text-[10px] font-bold text-black uppercase active:scale-95">
-                            Aplicar & Identificar
+                            Aplicar Alvo
                         </button>
                     </div>
                 </div>
@@ -941,6 +975,8 @@
             state.starTightening = p.tight;
             state.stretchFactor = p.stretch;
             state.starColorBoost = p.starColor;
+            state.nebulaGasBoost = p.gasBoost;
+            state.progressiveSharpness = p.progSharp;
             state.integrationGain = p.gain;
             state.spikeIntensity = p.spikes;
 
@@ -948,6 +984,13 @@
             document.getElementById('valExposureSec').textContent = `${p.expSec}.0s`;
             document.getElementById('selectTargetFrames').value = String(p.frames);
             document.getElementById('estimatedTotalLabel').textContent = `Total previsto: ${p.expSec * p.frames}s`;
+
+            document.getElementById('sliderNebulaGas').value = p.gasBoost;
+            document.getElementById('valNebulaGas').textContent = `${p.gasBoost.toFixed(2)}x`;
+            document.getElementById('sliderStarColor').value = p.starColor;
+            document.getElementById('valStarColor').textContent = `${p.starColor.toFixed(2)}x`;
+            document.getElementById('sliderProgSharp').value = p.progSharp;
+            document.getElementById('valProgSharp').textContent = p.progSharp > 0 ? `Auto (${p.progSharp.toFixed(1)}x)` : 'OFF';
 
             document.getElementById('sliderSkyBlue').value = p.skyBlue;
             document.getElementById('valSkyBlue').textContent = `${p.skyBlue}%`;
@@ -957,8 +1000,6 @@
             document.getElementById('valStarTight').textContent = p.tight.toFixed(2);
             document.getElementById('sliderStretch').value = p.stretch;
             document.getElementById('valStretch').textContent = `${p.stretch.toFixed(1)}x`;
-            document.getElementById('sliderStarColor').value = p.starColor;
-            document.getElementById('valStarColor').textContent = `${p.starColor.toFixed(2)}x`;
 
             document.getElementById('sliderSpikes').value = p.spikes;
             document.getElementById('valSpikes').textContent = p.spikes > 0 ? `${p.spikes}%` : 'OFF';
@@ -1022,7 +1063,6 @@
         }
 
         function setupDimensions() {
-            // Usa resolução quadrada centrada (1:1) para encaixar perfeitamente no círculo da ocular
             const vw = video.videoWidth || 1280;
             const vh = video.videoHeight || 720;
             const side = Math.min(vw, vh);
@@ -1039,6 +1079,7 @@
             state.subFrameBuffer = new Float32Array(pixelCount);
             state.lightSumBuffer = new Float32Array(pixelCount);
             state.previewBuffer = new Float32Array(pixelCount);
+            state.smoothWorkBuffer = new Float32Array(pixelCount);
             state.darkSumBuffer = new Float32Array(pixelCount);
             state.subFrameCount = 0;
             state.lightFrameCount = 0;
@@ -1050,14 +1091,8 @@
             updateTelemetryUI();
         }
 
-        /**
-         * ============================================================================
-         * 4. CONFIGURAÇÃO E DIAGNÓSTICO DOS RECURSOS REAIS DO CELULAR
-         * ============================================================================
-         */
         function setupCameraControls() {
             const note = document.getElementById('cameraCapNote');
-            const badgeHw = document.getElementById('badgeHardware');
             const activeFeatures = [];
 
             if (window.DeviceOrientationEvent) {
@@ -1066,7 +1101,7 @@
             }
 
             if (!state.videoTrack || typeof state.videoTrack.getCapabilities !== 'function') {
-                note.textContent = 'Usando integração linear 32-bit + giroscópio do aparelho.';
+                note.textContent = 'Integração linear 32-bit + separação espectral ativa.';
                 return;
             }
 
@@ -1125,20 +1160,13 @@
                 };
             }
 
-            if (caps.zoom) {
-                state.hwCapabilities.hardwareZoom = true;
-                activeFeatures.push('Zoom Óptico');
-            }
-
             if (autoBoost.length > 0) {
                 state.videoTrack.applyConstraints({ advanced: autoBoost }).catch(() => {});
             }
 
-            const hwSummary = activeFeatures.length > 0
+            note.textContent = activeFeatures.length > 0
                 ? `Recursos ativos do celular: ${activeFeatures.join(' • ')}`
                 : 'Recursos ativos: Integração Linear 32-bit • Anti-Tremor • Voz';
-            note.textContent = hwSummary;
-            badgeHw.textContent = `HW: ${activeFeatures.slice(0, 3).join('+') || 'SENSOR'}`;
         }
 
         function drawVideoCenteredWithOcularZoom() {
@@ -1497,6 +1525,9 @@
             state.lightFrameCount++;
             state.totalExposureSec += state.frameExposureSec;
 
+            // Atualiza a leitura do espectro dos gases da nebulosa a cada frame
+            analyzeSpectralGases(state.lightSumBuffer, getCurrentLightMultiplier());
+
             triggerCapturePulse();
             updateTelemetryUI();
             renderBufferToDisplay(state.lightSumBuffer, getCurrentLightMultiplier());
@@ -1520,8 +1551,10 @@
 
         /**
          * ============================================================================
-         * 5. RENDERIZAÇÃO COM PRESERVAÇÃO DE COR NATURAL DAS ESTRELAS (O,B,A,F,G,K,M)
-         * Evita núcleos brancos estourados preservando a razão cromática antes do stretch
+         * 4. RENDERIZAÇÃO COM SEPARAÇÃO ESPECTRAL (GASES vs ESTRELAS) E NITIDEZ PROGRESSIVA
+         * Conforme os frames N aumentam, a SNR cresce em sqrt(N), habilitando
+         * desconvolução adaptativa (nitidez dos filamentos) e saturação espectral
+         * separada para gases (H-alfa, O-III, Reflexão) e núcleos estelares.
          * ============================================================================
          */
         function renderBufferToDisplay(buffer, scaleDivisor) {
@@ -1530,12 +1563,41 @@
             const w = state.width;
             const h = state.height;
             const totalPixels = w * h;
+            const nFrames = Math.max(1, state.lightFrameCount);
+
+            // Ganho progressivo baseado na Relação Sinal-Ruído (sqrt(N))
+            const snrProgress = Math.min(1.0, Math.sqrt(nFrames - 1) / Math.sqrt(18));
+            const dynamicSharpGain = state.progressiveSharpness * (0.15 + 0.85 * snrProgress);
+            const dynamicGasBoost = 1.0 + (state.nebulaGasBoost - 1.0) * (0.45 + 0.55 * snrProgress);
+
+            const sharpPct = Math.round(dynamicSharpGain * 50);
+            document.getElementById('badgeSharpnessBoost').textContent = `NITIDEZ: +${sharpPct}% (N=${nFrames})`;
+
+            // Passo 1: Cria mapa de baixa frequência (vizinhança local) para separar
+            // estruturas difusas (gases de nebulosa) de detalhes finos (estrelas e filamentos)
+            const smooth = state.smoothWorkBuffer;
+            const rowStride = w * 3;
+            for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                    const idx = (y * w + x) * 3;
+                    for (let c = 0; c < 3; c++) {
+                        const p = idx + c;
+                        smooth[p] = (
+                            buffer[p] * 4 +
+                            buffer[p - 3] * 2 + buffer[p + 3] * 2 +
+                            buffer[p - rowStride] * 2 + buffer[p + rowStride] * 2 +
+                            buffer[p - rowStride - 3] + buffer[p - rowStride + 3] +
+                            buffer[p + rowStride - 3] + buffer[p + rowStride + 3]
+                        ) * 0.0625; // / 16
+                    }
+                }
+            }
 
             const bp = state.blackPoint;
             const invRange = 1.0 / Math.max(0.01, 1.0 - bp);
             const tight = state.starTightening;
             const stretch = state.stretchFactor;
-            const colorBoost = state.starColorBoost;
+            const starColorBoost = state.starColorBoost;
             const useArcsinh = stretch > 1.0;
             const arcsinhNorm = useArcsinh ? 1.0 / Math.asinh(stretch) : 1.0;
 
@@ -1558,18 +1620,39 @@
             for (let i = 0, p = 0; i < totalPixels; i++, p += 4) {
                 const idx3 = i * 3;
 
-                let r = (buffer[idx3] * scaleDivisor) / 255.0;
-                let g = (buffer[idx3 + 1] * scaleDivisor) / 255.0;
-                let b = (buffer[idx3 + 2] * scaleDivisor) / 255.0;
+                let rawR = (buffer[idx3] * scaleDivisor) / 255.0;
+                let rawG = (buffer[idx3 + 1] * scaleDivisor) / 255.0;
+                let rawB = (buffer[idx3 + 2] * scaleDivisor) / 255.0;
+
+                const smR = (smooth[idx3] * scaleDivisor) / 255.0;
+                const smG = (smooth[idx3 + 1] * scaleDivisor) / 255.0;
+                const smB = (smooth[idx3 + 2] * scaleDivisor) / 255.0;
+
+                // Componente de alta frequência (bordas de estrelas e veios da nebulosa)
+                const detailR = rawR - smR;
+                const detailG = rawG - smG;
+                const detailB = rawB - smB;
+                const detailEnergy = Math.max(0, 0.299 * detailR + 0.587 * detailG + 0.114 * detailB);
+
+                // Aplica nitidez progressiva proporcional ao sinal acumulado (evita amplificar ruído escuro)
+                const signalMask = Math.min(1.0, Math.max(0.0, (0.299 * smR + 0.587 * smG + 0.114 * smB - bp) * 3.0));
+                const sharpFactor = dynamicSharpGain * 0.75 * signalMask;
+
+                let r = rawR + detailR * sharpFactor;
+                let g = rawG + detailG * sharpFactor;
+                let b = rawB + detailB * sharpFactor;
 
                 r = Math.max(0.0, (r - bp) * invRange);
                 g = Math.max(0.0, (g - bp) * invRange);
                 b = Math.max(0.0, (b - bp) * invRange);
 
-                // Salva a crominância original antes de qualquer saturação de núcleo estelar
+                // Classifica o pixel: Estrela (pico agudo) vs Gás de Nebulosa (brilho difuso suave)
+                const isStarLike = detailEnergy > 0.045 || Math.max(r, g, b) > 0.65;
+
+                // Salva a crominância original antes de qualquer saturação
                 const maxChan = Math.max(r, g, b);
                 let ratioR = 1.0, ratioG = 1.0, ratioB = 1.0;
-                if (maxChan > 0.02) {
+                if (maxChan > 0.015) {
                     ratioR = r / maxChan;
                     ratioG = g / maxChan;
                     ratioB = b / maxChan;
@@ -1579,33 +1662,48 @@
                 g = Math.min(1.0, g);
                 b = Math.min(1.0, b);
 
-                if (tight > 1.0) {
-                    r = Math.pow(r, tight);
-                    g = Math.pow(g, tight);
-                    b = Math.pow(b, tight);
+                // Contração de halo aplicada apenas a estrelas para manter nebulosas suaves
+                if (tight > 1.0 && isStarLike) {
+                    const localTight = 1.0 + (tight - 1.0) * Math.min(1.0, detailEnergy * 10.0);
+                    r = Math.pow(r, localTight);
+                    g = Math.pow(g, localTight);
+                    b = Math.pow(b, localTight);
                 }
 
                 if (useArcsinh) {
-                    // Estiramento baseado na luminância (Arcsinh Color-Preserving Stretch)
-                    // Mantém a cor real da estrela (azul, amarela, laranja) mesmo no núcleo brilhante!
                     const lumIn = 0.299 * r + 0.587 * g + 0.114 * b;
                     if (lumIn > 0.0001) {
                         const lumOut = Math.asinh(lumIn * stretch) * arcsinhNorm;
                         const gainFactor = lumOut / lumIn;
-                        r = r * gainFactor;
-                        g = g * gainFactor;
-                        b = b * gainFactor;
+                        r *= gainFactor;
+                        g *= gainFactor;
+                        b *= gainFactor;
                     }
                 }
 
-                // Aplica o reforço espectral natural (O, B, A, F, G, K, M)
-                if (colorBoost !== 1.0 && maxChan > 0.02) {
+                // Separação espectral: reforço independente para Gases (H-alfa/O-III) e Estrelas
+                if (maxChan > 0.015) {
                     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                    r = lum + (r - lum) * colorBoost;
-                    g = lum + (g - lum) * colorBoost;
-                    b = lum + (b - lum) * colorBoost;
+                    const activeColorBoost = isStarLike ? starColorBoost : dynamicGasBoost;
 
-                    // Protege núcleos estelares muito fortes contra branqueamento total
+                    r = lum + (r - lum) * activeColorBoost;
+                    g = lum + (g - lum) * activeColorBoost;
+                    b = lum + (b - lum) * activeColorBoost;
+
+                    // Realce espectral sutil das bandas H-alfa (vermelho) e O-III (ciano) em regiões difusas
+                    if (!isStarLike && dynamicGasBoost > 1.0) {
+                        const gasExcess = (dynamicGasBoost - 1.0) * 0.28;
+                        if (ratioR > ratioG * 1.15 && ratioR > ratioB * 1.15) {
+                            // Emissão H-alfa / S-II
+                            r *= (1.0 + gasExcess);
+                        } else if ((ratioG + ratioB) * 0.5 > ratioR * 1.12) {
+                            // Emissão O-III / Reflexão
+                            g *= (1.0 + gasExcess * 0.75);
+                            b *= (1.0 + gasExcess);
+                        }
+                    }
+
+                    // Proteção cromática contra núcleos estelares brancos estourados
                     const postMax = Math.max(r, g, b);
                     if (postMax > 1.0) {
                         r = Math.min(1.0, ratioR * 0.35 + (r / postMax) * 0.65);
@@ -1618,10 +1716,10 @@
                 g = Math.min(1.0, Math.max(0.0, g));
                 b = Math.min(1.0, Math.max(0.0, b));
 
-                // Mistura suave do Céu Preto Azulado apenas nas sombras profundas
+                // Céu Preto Azulado apenas nas sombras profundas
                 if (blueAmt > 0) {
                     const lumVal = 0.299 * r + 0.587 * g + 0.114 * b;
-                    const shadowMask = Math.max(0.0, 1.0 - lumVal * 3.5);
+                    const shadowMask = Math.max(0.0, 1.0 - lumVal * 3.8);
                     r = Math.min(1.0, r + skyFloorR * shadowMask);
                     g = Math.min(1.0, g + skyFloorG * shadowMask);
                     b = Math.min(1.0, b + skyFloorB * shadowMask);
@@ -1755,7 +1853,7 @@
 
         /**
          * ============================================================================
-         * 6. EXPORTAÇÃO RAW 16-BIT (FITS & TIFF) E PNG COM RECORTE CIRCULAR DA OCULAR
+         * 5. EXPORTAÇÃO RAW 16-BIT (FITS & TIFF) E PNG COM RECORTE CIRCULAR DA OCULAR
          * ============================================================================
          */
         function getLinearNormalizedBuffer() {
@@ -1946,7 +2044,6 @@
                 outCtx.drawImage(displayCanvas, 0, 0);
                 outCtx.restore();
 
-                // Aro sutil da ocular
                 outCtx.strokeStyle = 'rgba(100, 140, 220, 0.25)';
                 outCtx.lineWidth = 2;
                 outCtx.beginPath();
@@ -2090,6 +2187,8 @@
                     state.refSharpness = 0;
                     document.getElementById('rejectedCounter').textContent = 'Desc: 0';
                     document.getElementById('exposureProgressBar').style.width = '0%';
+                    document.getElementById('badgeGasSpectrum').textContent = 'GÁS: AGUARDANDO';
+                    document.getElementById('badgeSharpnessBoost').textContent = 'NITIDEZ: 0%';
                     updateTelemetryUI();
                     updateControlStates();
                     showToast('Sessão reiniciada.', 2000);
@@ -2134,8 +2233,8 @@
             document.getElementById('frameCounter').textContent = `${n}${targetStr} frames`;
             document.getElementById('integrationTime').textContent = `${state.totalExposureSec.toFixed(1)}s`;
 
-            const mult = n > 0 ? (getCurrentLightMultiplier() * n) / state.integrationGain : 1.0;
-            document.getElementById('lightGainBadge').textContent = `LUZ: ${mult.toFixed(1)}x`;
+            const snrMult = n > 0 ? Math.sqrt(n) : 1.0;
+            document.getElementById('lightGainBadge').textContent = `SNR: ${snrMult.toFixed(1)}x`;
         }
 
         function switchTab(tabName) {
@@ -2186,9 +2285,22 @@
                 updateEstimate();
             };
 
+            document.getElementById('sliderNebulaGas').oninput = (e) => {
+                state.nebulaGasBoost = parseFloat(e.target.value);
+                document.getElementById('valNebulaGas').textContent = `${state.nebulaGasBoost.toFixed(2)}x`;
+                reRender();
+            };
+
             document.getElementById('sliderStarColor').oninput = (e) => {
                 state.starColorBoost = parseFloat(e.target.value);
                 document.getElementById('valStarColor').textContent = `${state.starColorBoost.toFixed(2)}x`;
+                reRender();
+            };
+
+            document.getElementById('sliderProgSharp').oninput = (e) => {
+                state.progressiveSharpness = parseFloat(e.target.value);
+                document.getElementById('valProgSharp').textContent =
+                    state.progressiveSharpness > 0 ? `Auto (${state.progressiveSharpness.toFixed(1)}x)` : 'OFF';
                 reRender();
             };
 
