@@ -74,11 +74,19 @@
         }
 
         @keyframes astroPulse {
-            0%, 100% { opacity: 1; box-shadow: 0 0 12px rgba(255, 42, 42, 0.7); }
-            50% { opacity: 0.45; box-shadow: 0 0 2px rgba(255, 42, 42, 0.2); }
+            0%, 100% { opacity: 1; box-shadow: 0 0 12px rgba(255, 42, 42, 0.8); }
+            50% { opacity: 0.4; box-shadow: 0 0 2px rgba(255, 42, 42, 0.2); }
         }
         .recording-dot {
-            animation: astroPulse 1.5s infinite ease-in-out;
+            animation: astroPulse 1.2s infinite ease-in-out;
+        }
+
+        @keyframes frameFlash {
+            0% { opacity: 0.95; }
+            100% { opacity: 0; }
+        }
+        .flash-active {
+            animation: frameFlash 0.28s ease-out forwards;
         }
     </style>
 </head>
@@ -92,10 +100,10 @@
                 <h1 class="text-xs sm:text-sm font-bold tracking-wider uppercase text-[#FF2A2A]">Deep Sky Live</h1>
             </div>
             <div class="font-mono-astro text-[11px] sm:text-xs text-[#b82828] mt-0.5 flex items-center gap-2">
-                <span id="frameCounter">0 frames</span>
+                <span id="frameCounter" class="font-bold text-[#FF2A2A]">0 frames</span>
                 <span>|</span>
                 <span id="integrationTime">0.0s</span>
-                <span id="shiftReadout" class="text-[10px] text-[#7a1c1c]">(dx:0, dy:0)</span>
+                <span id="lightGainBadge" class="text-[10px] px-1.5 py-0.2 rounded bg-[#240000] text-[#FF2A2A] font-bold">LUZ: 1.0x</span>
             </div>
         </div>
 
@@ -112,10 +120,26 @@
         </div>
     </header>
 
-    <!-- ÁREA CENTRAL -->
+    <!-- BARRA VISUAL DE CAPTAÇÃO DE LUZ (Mostra o acúmulo de fótons ao vivo) -->
+    <div class="w-full bg-[#120000] border-b border-[#2e0000] px-3 py-1 flex items-center justify-between gap-3 z-20 shrink-0">
+        <span id="photonStatusText" class="font-mono-astro text-[10px] text-[#FF2A2A] uppercase tracking-wide whitespace-nowrap">
+            ● PRONTO PARA CAPTAR LUZ
+        </span>
+        <div class="flex-1 h-2 bg-black rounded-full overflow-hidden border border-[#4a0000]">
+            <div id="photonProgressBar" class="h-full bg-gradient-to-r from-[#8B0000] via-[#FF2A2A] to-[#ff8080] transition-all duration-150" style="width: 2%;"></div>
+        </div>
+        <span id="photonPercentText" class="font-mono-astro text-[10px] font-bold text-[#FF2A2A] whitespace-nowrap">
+            +0%
+        </span>
+    </div>
+
+    <!-- ÁREA CENTRAL: Visor Astrônomico / Canvas Empilhado -->
     <main class="relative flex-1 w-full bg-black flex items-center justify-center overflow-hidden">
         <video id="cameraVideo" playsinline autoplay muted style="position:absolute; width:1px; height:1px; opacity:0.01; pointer-events:none;"></video>
         <canvas id="displayCanvas" class="max-w-full max-h-full object-contain cursor-crosshair z-10"></canvas>
+
+        <!-- Borda pulsante sutil que pisca a cada frame somado -->
+        <div id="capturePulseBorder" class="pointer-events-none absolute inset-0 border-2 border-[#FF2A2A] opacity-0 z-20"></div>
 
         <!-- Retículo de Centralização -->
         <div id="reticleOverlay" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-35 z-20">
@@ -132,13 +156,13 @@
 
         <!-- Badges de Status -->
         <div class="absolute bottom-2 left-2 flex flex-wrap gap-1.5 pointer-events-none z-20">
-            <span id="badgeMode" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/80 border border-[#4a0000] text-[#FF2A2A]">
+            <span id="badgeMode" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/85 border border-[#4a0000] text-[#FF2A2A]">
                 MODO: VISÃO NOTURNA
             </span>
-            <span id="badgeDark" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/80 border border-[#3d0000] text-[#7a1c1c]">
+            <span id="badgeDark" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/85 border border-[#3d0000] text-[#7a1c1c]">
                 DARK: OFF
             </span>
-            <span id="badgeAlign" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/80 border border-[#4a0000] text-[#d43838]">
+            <span id="badgeAlign" class="px-2 py-0.5 rounded-md text-[10px] font-mono-astro uppercase bg-black/85 border border-[#4a0000] text-[#d43838]">
                 ALIGN: ON (0★)
             </span>
         </div>
@@ -159,7 +183,7 @@
         
         <div class="grid grid-cols-3 border-b border-[#290000] text-xs font-semibold">
             <button id="tabBtnCapture" onclick="switchTab('capture')" class="py-2.5 text-center border-b-2 border-[#FF2A2A] text-[#FF2A2A] bg-[#140000]">
-                1. Visão / Stack
+                1. Soma de Luz
             </button>
             <button id="tabBtnStretch" onclick="switchTab('stretch')" class="py-2.5 text-center border-b-2 border-transparent text-[#7a1c1c]">
                 2. Histograma
@@ -171,11 +195,11 @@
 
         <div class="p-3 h-36 overflow-y-auto no-scrollbar">
             
-            <!-- ABA 1: EMPILHAMENTO & INTENSIFICADOR NOTURNO -->
+            <!-- ABA 1: SOMA DE LUZ & EMPILHAMENTO -->
             <div id="tabCapture" class="space-y-2.5">
                 <div class="grid grid-cols-3 gap-1.5">
-                    <button id="btnAutoStretch" onclick="toggleAutoStretch()" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#FF2A2A] bg-[#290000] text-[11px] font-bold text-[#FF2A2A] active:scale-95 transition">
-                        <span>⚡ Auto-Brilho: ON</span>
+                    <button id="btnAccumMode" onclick="toggleAccumulationMode()" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#FF2A2A] bg-[#290000] text-[11px] font-bold text-[#FF2A2A] active:scale-95 transition">
+                        <span id="accumModeLabel">☀️ Soma: PROGRESSIVA</span>
                     </button>
 
                     <button id="btnDarkMode" onclick="toggleDarkCapture()" class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[#5c0000] bg-[#140000] text-[11px] font-semibold text-[#d43838] active:scale-95 transition">
@@ -190,14 +214,14 @@
                 <div class="grid grid-cols-2 gap-3 pt-1">
                     <div>
                         <div class="flex justify-between text-[11px] mb-1">
-                            <span>Intensificador Noturno</span>
-                            <span id="valGain" class="font-mono-astro text-[#FF2A2A]">8.0x</span>
+                            <span>Ganho Base Sensor</span>
+                            <span id="valGain" class="font-mono-astro text-[#FF2A2A]">2.5x</span>
                         </div>
-                        <input type="range" id="sliderGain" min="1" max="40" step="1" value="8">
+                        <input type="range" id="sliderGain" min="1" max="20" step="0.5" value="2.5">
                     </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-1">
-                            <span>Intervalo Quadros</span>
+                            <span>Velocidade Captura</span>
                             <span id="valInterval" class="font-mono-astro text-[#FF2A2A]">150ms</span>
                         </div>
                         <input type="range" id="sliderInterval" min="50" max="1500" step="50" value="150">
@@ -209,26 +233,26 @@
             <div id="tabStretch" class="hidden space-y-2">
                 <div>
                     <div class="flex justify-between text-[11px] mb-0.5">
-                        <span>Ponto Preto (Corte Fundo)</span>
-                        <span id="valBlack" class="font-mono-astro text-[#FF2A2A]">0.00</span>
+                        <span>Corte Fundo do Céu (Black Point)</span>
+                        <span id="valBlack" class="font-mono-astro text-[#FF2A2A]">0.04</span>
                     </div>
-                    <input type="range" id="sliderBlack" min="0" max="0.85" step="0.01" value="0">
+                    <input type="range" id="sliderBlack" min="0" max="0.85" step="0.01" value="0.04">
                 </div>
 
                 <div>
                     <div class="flex justify-between text-[11px] mb-0.5">
-                        <span>Ponto Branco (Teto)</span>
+                        <span>Teto de Brilho (White Point)</span>
                         <span id="valWhite" class="font-mono-astro text-[#FF2A2A]">1.00</span>
                     </div>
-                    <input type="range" id="sliderWhite" min="0.05" max="1.00" step="0.01" value="1">
+                    <input type="range" id="sliderWhite" min="0.10" max="1.00" step="0.01" value="1">
                 </div>
 
                 <div>
                     <div class="flex justify-between text-[11px] mb-0.5">
-                        <span>Curva Arcsinh (Nebulosas)</span>
-                        <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">6.0x</span>
+                        <span>Realce Nebulosas (Arcsinh)</span>
+                        <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">3.0x</span>
                     </div>
-                    <input type="range" id="sliderStretch" min="1" max="40" step="1" value="6">
+                    <input type="range" id="sliderStretch" min="1" max="30" step="0.5" value="3">
                 </div>
             </div>
 
@@ -286,7 +310,7 @@
 
             <button id="btnMainStack" onclick="toggleLiveStacking()" class="col-span-2 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#8B0000] border border-[#FF2A2A] text-black font-bold text-sm shadow-[0_0_15px_rgba(139,0,0,0.6)] active:scale-95 transition">
                 <span id="mainBtnIcon" class="text-base">●</span>
-                <span id="mainBtnText" class="uppercase tracking-wide">Empilhar</span>
+                <span id="mainBtnText" class="uppercase tracking-wide">Captar Luz</span>
             </button>
 
             <button id="btnSave" onclick="exportPNG()" class="flex flex-col items-center justify-center py-2.5 rounded-xl bg-[#140000] border border-[#4a0000] text-[#FF2A2A] active:scale-95 transition">
@@ -343,18 +367,36 @@
             refStars: [],
             lastShift: { dx: 0, dy: 0 },
 
-            // Parâmetros otimizados para visão noturna imediata
-            autoStretch: true,
-            nightColorMode: 'rgb', // 'rgb' | 'green' | 'red'
-            blackPoint: 0.0,
+            // Modos de acúmulo de luz:
+            // 'progressive': cada frame aumenta o brilho real na tela (Longa Exposição)
+            // 'average': média pura (reduz ruído mantendo brilho constante)
+            accumMode: 'progressive',
+            nightColorMode: 'rgb',
+            blackPoint: 0.04,
             whitePoint: 1.0,
-            stretchFactor: 6.0,
-            integrationGain: 8.0,
+            stretchFactor: 3.0,
+            integrationGain: 2.5,
 
             captureIntervalMs: 150,
             loopTimer: null,
             estimatedFrameDurationSec: 0.15
         };
+
+        /**
+         * Calcula o multiplicador de brilho atual com base nos quadros já empilhados.
+         * No modo 'progressive', cada frame empilhado aumenta o brilho acumulado na tela!
+         */
+        function getCurrentLightMultiplier() {
+            const n = Math.max(1, state.lightFrameCount);
+            if (state.accumMode === 'progressive') {
+                // Crescimento progressivo de exposição: Frame 1 = 1x, Frame 4 = 2.4x, Frame 16 = 5.2x, Frame 36 = 8.2x
+                const exposureBoost = 1.0 + Math.pow(n - 1, 0.62) * 0.85;
+                return (state.integrationGain * exposureBoost) / n;
+            } else {
+                // Média pura
+                return state.integrationGain / n;
+            }
+        }
 
         function showToast(msg, duration = 4000) {
             const banner = document.getElementById('toastBanner');
@@ -424,7 +466,7 @@
                 requestWakeLock();
 
                 startPreviewLoop();
-                showToast(`Intensificador Noturno ativo (${state.width}x${state.height})`, 3000);
+                showToast(`Sensor pronto (${state.width}x${state.height}). Toque em CAPTAR LUZ.`, 3500);
             } catch (err) {
                 showToast('Erro ao acessar câmera. Verifique permissão HTTPS.', 0);
             }
@@ -453,14 +495,12 @@
         function setupCameraControls() {
             const note = document.getElementById('cameraCapNote');
             if (!state.videoTrack || typeof state.videoTrack.getCapabilities !== 'function') {
-                note.textContent = 'Modo Automático: Use o Intensificador Noturno na Aba 1 para clarear o céu.';
+                note.textContent = 'Modo Automático: Cada frame somado aumentará o brilho na tela.';
                 return;
             }
 
             const caps = state.videoTrack.getCapabilities();
             let supportedCount = 0;
-
-            // Tenta maximizar exposição e ISO automaticamente se o hardware permitir
             const autoBoostConstraints = [];
 
             const sliderExp = document.getElementById('sliderExposure');
@@ -471,8 +511,7 @@
                 sliderExp.min = caps.exposureTime.min;
                 sliderExp.max = caps.exposureTime.max;
                 sliderExp.step = caps.exposureTime.step || 10;
-                // Inicia já em 80% da exposição máxima para capturar mais luz
-                const initExp = caps.exposureTime.max * 0.8;
+                const initExp = caps.exposureTime.max * 0.85;
                 sliderExp.value = initExp;
                 autoBoostConstraints.push({ exposureMode: 'manual', exposureTime: initExp });
 
@@ -539,7 +578,7 @@
 
             note.textContent = supportedCount > 0
                 ? `${supportedCount} controle(s) manual(is) do sensor ativado(s).`
-                : 'Sensor gerenciado pelo sistema. Use o Intensificador Noturno na Aba 1.';
+                : 'Sensor automático: O empilhamento progressivo somará o brilho dos quadros.';
         }
 
         function detectBrightStars(rgbaData, w, h, maxStars = 12) {
@@ -552,8 +591,7 @@
                     const idx = (y * w + x) * 4;
                     const lum = 0.299 * rgbaData[idx] + 0.587 * rgbaData[idx + 1] + 0.114 * rgbaData[idx + 2];
 
-                    // Limiar reduzido (35) para detectar estrelas fracas no escuro
-                    if (lum > 35) {
+                    if (lum > 30) {
                         let isPeak = true;
                         for (let dy = -2; dy <= 2 && isPeak; dy += 2) {
                             for (let dx = -2; dx <= 2; dx += 2) {
@@ -608,7 +646,7 @@
                     }
                 }
 
-                if (bestScore > 25) {
+                if (bestScore > 20) {
                     const key = `${bestDx},${bestDy}`;
                     votes.set(key, (votes.get(key) || 0) + 1);
                 }
@@ -631,6 +669,13 @@
             return captureCtx.getImageData(0, 0, state.width, state.height);
         }
 
+        function triggerCapturePulse() {
+            const border = document.getElementById('capturePulseBorder');
+            border.classList.remove('flash-active');
+            void border.offsetWidth; // Reinicia animação CSS
+            border.classList.add('flash-active');
+        }
+
         function processDarkFrame() {
             const imgData = captureCurrentFrameData();
             const data = imgData.data;
@@ -644,6 +689,7 @@
             }
 
             state.darkFrameCount++;
+            triggerCapturePulse();
 
             if (!state.masterDarkBuffer) {
                 state.masterDarkBuffer = new Float32Array(totalPixels * 3);
@@ -687,6 +733,7 @@
             state.lastShift = { dx, dy };
             const hasMasterDark = state.masterDarkBuffer !== null && state.darkFrameCount > 0;
 
+            // Soma cumulativa dos fótons de cada frame no buffer de 32 bits
             for (let y = 0; y < h; y++) {
                 const srcY = y + dy;
                 if (srcY < 0 || srcY >= h) continue;
@@ -717,13 +764,11 @@
             state.lightFrameCount++;
             state.totalExposureSec += dt;
 
+            triggerCapturePulse();
             updateTelemetryUI();
-            renderBufferToDisplay(state.lightSumBuffer, state.integrationGain / state.lightFrameCount);
+            renderBufferToDisplay(state.lightSumBuffer, getCurrentLightMultiplier());
         }
 
-        /**
-         * Renderiza o buffer com Auto-Stretch (Intensificador Noturno) e modos de visão
-         */
         function renderBufferToDisplay(buffer, scaleDivisor) {
             if (!buffer) return;
 
@@ -731,32 +776,8 @@
             const h = state.height;
             const totalPixels = w * h;
 
-            let bp = state.blackPoint;
-            let wp = Math.max(bp + 0.01, state.whitePoint);
-
-            // Auto-Stretch: analisa a luminância média da cena escura e ajusta o ganho automaticamente
-            if (state.autoStretch) {
-                let sumLum = 0;
-                let maxLum = 0.01;
-                let samples = 0;
-
-                for (let i = 0; i < totalPixels; i += 16) {
-                    const idx3 = i * 3;
-                    const r = (buffer[idx3] * scaleDivisor) / 255.0;
-                    const g = (buffer[idx3 + 1] * scaleDivisor) / 255.0;
-                    const b = (buffer[idx3 + 2] * scaleDivisor) / 255.0;
-                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                    sumLum += lum;
-                    if (lum > maxLum) maxLum = lum;
-                    samples++;
-                }
-
-                const avgLum = sumLum / Math.max(1, samples);
-                // Corta o ruído de fundo suavemente e traz os tons escuros para cima
-                bp = Math.max(0, avgLum * 0.45);
-                wp = Math.max(bp + 0.08, Math.min(1.0, Math.max(avgLum * 4.5, maxLum * 0.95)));
-            }
-
+            const bp = state.blackPoint;
+            const wp = Math.max(bp + 0.01, state.whitePoint);
             const invRange = 1.0 / (wp - bp);
             const stretch = state.stretchFactor;
             const useArcsinh = stretch > 1.0;
@@ -770,17 +791,22 @@
             const histG = new Uint32Array(histBins);
             const histB = new Uint32Array(histBins);
 
+            let totalBrightnessSum = 0;
+
             for (let i = 0, p = 0; i < totalPixels; i++, p += 4) {
                 const idx3 = i * 3;
 
+                // Multiplica a soma acumulada pelo fator de exposição atual (clareando a cada frame!)
                 let r = (buffer[idx3] * scaleDivisor) / 255.0;
                 let g = (buffer[idx3 + 1] * scaleDivisor) / 255.0;
                 let b = (buffer[idx3 + 2] * scaleDivisor) / 255.0;
 
+                // Aplica corte de fundo do céu (Black Point) e teto (White Point)
                 r = Math.min(1.0, Math.max(0.0, (r - bp) * invRange));
                 g = Math.min(1.0, Math.max(0.0, (g - bp) * invRange));
                 b = Math.min(1.0, Math.max(0.0, (b - bp) * invRange));
 
+                // Curva Arcsinh para puxar nebulosas e detalhes fracos sem estourar estrelas
                 if (useArcsinh) {
                     r = Math.asinh(r * stretch) * arcsinhNorm;
                     g = Math.asinh(g * stretch) * arcsinhNorm;
@@ -791,7 +817,6 @@
                 let finalG = Math.min(255, Math.max(0, (g * 255) | 0));
                 let finalB = Math.min(255, Math.max(0, (b * 255) | 0));
 
-                // Filtros ópticos de Visão Noturna (Fósforo Verde ou Vermelho Astronômico)
                 if (state.nightColorMode === 'green') {
                     const mono = (0.299 * finalR + 0.587 * finalG + 0.114 * finalB) | 0;
                     finalR = (mono * 0.15) | 0;
@@ -813,13 +838,15 @@
                     histR[finalR >> 2]++;
                     histG[finalG >> 2]++;
                     histB[finalB >> 2]++;
+                    totalBrightnessSum += (finalR + finalG + finalB) / 3;
                 }
             }
 
             displayCtx.putImageData(outImg, 0, 0);
 
+            // Desenha marcadores nas estrelas-guia detectadas
             if (state.mode === 'stacking' && state.alignEnabled && state.refStars.length > 0) {
-                displayCtx.strokeStyle = 'rgba(0, 255, 100, 0.55)';
+                displayCtx.strokeStyle = 'rgba(0, 255, 100, 0.5)';
                 displayCtx.lineWidth = 1.5;
                 for (const s of state.refStars) {
                     displayCtx.beginPath();
@@ -864,9 +891,6 @@
             drawChannel(histB, 'rgba(100, 140, 255, 0.75)');
         }
 
-        /**
-         * Visor ao vivo já passa pelo Intensificador Noturno para você enxergar no escuro antes de empilhar
-         */
         function startPreviewLoop() {
             function tick() {
                 if (state.mode === 'idle' && state.lightFrameCount === 0 && video.readyState >= 2) {
@@ -887,15 +911,19 @@
             requestAnimationFrame(tick);
         }
 
-        function toggleAutoStretch() {
-            state.autoStretch = !state.autoStretch;
-            const btn = document.getElementById('btnAutoStretch');
-            if (state.autoStretch) {
-                btn.innerHTML = '<span>⚡ Auto-Brilho: ON</span>';
-                btn.classList.add('border-[#FF2A2A]', 'bg-[#290000]', 'text-[#FF2A2A]');
+        function toggleAccumulationMode() {
+            const btn = document.getElementById('accumModeLabel');
+            if (state.accumMode === 'progressive') {
+                state.accumMode = 'average';
+                btn.textContent = '⚖️ Soma: MÉDIA';
+                showToast('Modo Média: reduz ruído mantendo brilho fixo.', 2500);
             } else {
-                btn.innerHTML = '<span>⚡ Auto-Brilho: OFF</span>';
-                btn.classList.remove('border-[#FF2A2A]', 'bg-[#290000]');
+                state.accumMode = 'progressive';
+                btn.textContent = '☀️ Soma: PROGRESSIVA';
+                showToast('Modo Progressivo: cada frame empilhado aumenta o brilho!', 2500);
+            }
+            if (state.lightFrameCount > 0) {
+                renderBufferToDisplay(state.lightSumBuffer, getCurrentLightMultiplier());
             }
         }
 
@@ -911,6 +939,9 @@
                 state.nightColorMode = 'rgb';
                 btn.textContent = '👁️ Cor: RGB';
             }
+            if (state.lightFrameCount > 0) {
+                renderBufferToDisplay(state.lightSumBuffer, getCurrentLightMultiplier());
+            }
         }
 
         function toggleLiveStacking() {
@@ -918,7 +949,7 @@
                 stopCaptureLoop();
                 state.mode = 'idle';
                 updateControlStates();
-                showToast('Empilhamento pausado.', 2500);
+                showToast('Captação pausada.', 2500);
             } else {
                 stopCaptureLoop();
                 state.mode = 'stacking';
@@ -938,7 +969,7 @@
                 stopCaptureLoop();
                 state.mode = 'darks';
                 updateControlStates();
-                showToast('Tampe a lente para capturar o ruído térmico (Darks).', 3500);
+                showToast('Tampe totalmente a lente para capturar Darks.', 3500);
                 runCaptureStep();
             }
         }
@@ -975,8 +1006,8 @@
 
         function resetStack() {
             openConfirmModal(
-                'Zerar Pilha de Imagens?',
-                'Isso apagará os Light Frames acumulados e voltará ao visor noturno ao vivo.',
+                'Zerar Luz Acumulada?',
+                'Isso apagará os quadros somados e reiniciará o medidor de luz.',
                 () => {
                     stopCaptureLoop();
                     state.mode = 'idle';
@@ -988,7 +1019,7 @@
                     document.getElementById('badgeAlign').textContent = state.alignEnabled ? 'ALIGN: ON (0★)' : 'ALIGN: OFF';
                     updateTelemetryUI();
                     updateControlStates();
-                    showToast('Pilha reiniciada.', 2000);
+                    showToast('Medidor zerado.', 2000);
                 }
             );
         }
@@ -998,7 +1029,7 @@
                 if (state.lightFrameCount > 0) {
                     const prevMode = state.mode;
                     state.mode = 'idle';
-                    renderBufferToDisplay(state.lightSumBuffer, state.integrationGain / state.lightFrameCount);
+                    renderBufferToDisplay(state.lightSumBuffer, getCurrentLightMultiplier());
                     state.mode = prevMode;
                 }
 
@@ -1029,33 +1060,48 @@
             const statusDot = document.getElementById('statusIndicator');
             const badgeMode = document.getElementById('badgeMode');
             const darkBtnLabel = document.getElementById('darkBtnLabel');
+            const photonStatus = document.getElementById('photonStatusText');
 
             if (state.mode === 'stacking') {
                 mainText.textContent = 'Pausar';
                 mainIcon.textContent = '❚❚';
                 mainBtn.classList.add('bg-[#FF2A2A]');
                 statusDot.classList.add('bg-[#FF2A2A]', 'recording-dot');
-                badgeMode.textContent = 'MODO: EMPILHANDO';
+                badgeMode.textContent = 'MODO: SOMANDO LUZ';
+                photonStatus.textContent = '☀️ CAPTANDO E SOMANDO FÓTONS...';
             } else if (state.mode === 'darks') {
-                mainText.textContent = 'Empilhar';
+                mainText.textContent = 'Captar Luz';
                 mainIcon.textContent = '●';
                 mainBtn.classList.remove('bg-[#FF2A2A]');
                 statusDot.classList.add('bg-[#FF2A2A]', 'recording-dot');
                 badgeMode.textContent = 'MODO: DARK FRAMES';
+                photonStatus.textContent = '⬛ MAPEANDO RUÍDO TÉRMICO...';
             } else {
-                mainText.textContent = state.lightFrameCount > 0 ? 'Continuar' : 'Empilhar';
+                mainText.textContent = state.lightFrameCount > 0 ? 'Continuar' : 'Captar Luz';
                 mainIcon.textContent = '●';
                 mainBtn.classList.remove('bg-[#FF2A2A]');
                 statusDot.classList.remove('bg-[#FF2A2A]', 'recording-dot');
                 badgeMode.textContent = state.lightFrameCount > 0 ? 'MODO: PAUSADO' : 'MODO: VISÃO NOTURNA';
+                photonStatus.textContent = state.lightFrameCount > 0 ? '❚❚ SOMA PAUSADA' : '● PRONTO PARA CAPTAR LUZ';
                 darkBtnLabel.textContent = `⬛ Darks (${state.darkFrameCount})`;
             }
         }
 
         function updateTelemetryUI() {
-            document.getElementById('frameCounter').textContent = `${state.lightFrameCount} frame${state.lightFrameCount === 1 ? '' : 's'}`;
+            const n = state.lightFrameCount;
+            document.getElementById('frameCounter').textContent = `${n} frame${n === 1 ? '' : 's'}`;
             document.getElementById('integrationTime').textContent = `${state.totalExposureSec.toFixed(1)}s`;
-            document.getElementById('shiftReadout').textContent = `(dx:${state.lastShift.dx}, dy:${state.lastShift.dy})`;
+
+            // Calcula o ganho luminoso acumulado em relação a 1 único quadro
+            const mult = n > 0 ? (getCurrentLightMultiplier() * n) / state.integrationGain : 1.0;
+            const pctGain = Math.round((mult - 1.0) * 100);
+
+            document.getElementById('lightGainBadge').textContent = `LUZ: ${mult.toFixed(1)}x`;
+            document.getElementById('photonPercentText').textContent = `+${pctGain}%`;
+
+            // Atualiza barra de progresso luminosa (enche progressivamente até 100 frames)
+            const barWidth = n === 0 ? 2 : Math.min(100, 8 + Math.log2(n + 1) * 14);
+            document.getElementById('photonProgressBar').style.width = `${barWidth}%`;
         }
 
         function switchTab(tabName) {
@@ -1079,23 +1125,19 @@
         function bindSliders() {
             const reRender = () => {
                 if (state.lightFrameCount > 0) {
-                    renderBufferToDisplay(state.lightSumBuffer, state.integrationGain / state.lightFrameCount);
+                    renderBufferToDisplay(state.lightSumBuffer, getCurrentLightMultiplier());
                 } else if (state.mode === 'darks' && state.masterDarkBuffer) {
                     renderBufferToDisplay(state.masterDarkBuffer, state.integrationGain);
                 }
             };
 
             document.getElementById('sliderBlack').oninput = (e) => {
-                state.autoStretch = false;
-                document.getElementById('btnAutoStretch').innerHTML = '<span>⚡ Auto-Brilho: OFF</span>';
                 state.blackPoint = parseFloat(e.target.value);
                 document.getElementById('valBlack').textContent = state.blackPoint.toFixed(2);
                 reRender();
             };
 
             document.getElementById('sliderWhite').oninput = (e) => {
-                state.autoStretch = false;
-                document.getElementById('btnAutoStretch').innerHTML = '<span>⚡ Auto-Brilho: OFF</span>';
                 state.whitePoint = parseFloat(e.target.value);
                 document.getElementById('valWhite').textContent = state.whitePoint.toFixed(2);
                 reRender();
