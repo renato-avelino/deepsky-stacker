@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Deep Sky Live Stacker Pro</title>
+    <title>Deep Sky Live Stacker Pro — Motor Siril MTF/Wavelet</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <style>
@@ -80,7 +80,6 @@
             scrollbar-width: none;
         }
 
-        /* Moldura Circular do Focalizador / Ocular */
         .eyepiece-frame {
             border-radius: 9999px;
             border: 2px solid #5c0000;
@@ -120,7 +119,7 @@
         <div class="flex flex-col">
             <div class="flex items-center gap-1.5">
                 <span id="statusIndicator" class="w-2.5 h-2.5 rounded-full bg-[#4a0000]"></span>
-                <h1 class="text-xs sm:text-sm font-bold tracking-wider uppercase text-[#FF2A2A]">Deep Sky Live</h1>
+                <h1 class="text-xs sm:text-sm font-bold tracking-wider uppercase text-[#FF2A2A]">Siril-Live Engine</h1>
                 <button onclick="openCatalogModal()" class="px-2 py-0.5 rounded-md bg-[#240000] border border-[#8B0000] text-[10px] font-mono-astro font-bold text-[#FF2A2A] active:scale-95">
                     🔭 <span id="activeTargetCode">Auto-ID</span>
                 </button>
@@ -136,7 +135,7 @@
         <div class="flex items-center gap-1.5">
             <div class="relative bg-black border border-[#4a0000] rounded-lg overflow-hidden w-20 sm:w-28 h-11">
                 <canvas id="histogramCanvas" class="w-full h-full block"></canvas>
-                <span class="absolute top-0.5 left-1 text-[8px] font-mono-astro text-[#7a1c1c] pointer-events-none">RGB</span>
+                <span class="absolute top-0.5 left-1 text-[8px] font-mono-astro text-[#7a1c1c] pointer-events-none">MTF</span>
             </div>
             <button id="btnVoiceToggle" onclick="toggleVoiceAlert()" title="Aviso por Voz" class="p-2 rounded-lg border border-[#8B0000] bg-[#1f0000] text-[#FF2A2A] active:scale-95 transition text-xs font-bold">
                 🔊
@@ -149,7 +148,7 @@
         </div>
     </header>
 
-    <!-- BARRA DE PROGRESSO DA EXPOSIÇÃO ATUAL -->
+    <!-- BARRA DE PROGRESSO -->
     <div class="w-full bg-[#120000] border-b border-[#2e0000] px-3 py-1 flex items-center justify-between gap-2 z-20 shrink-0">
         <span id="photonStatusText" class="font-mono-astro text-[10px] text-[#FF2A2A] uppercase tracking-wide whitespace-nowrap">
             ● PRONTO (2s / FRAME)
@@ -157,23 +156,18 @@
         <div class="flex-1 h-2 bg-black rounded-full overflow-hidden border border-[#4a0000]">
             <div id="exposureProgressBar" class="h-full bg-gradient-to-r from-[#8B0000] via-[#FF2A2A] to-[#ff8080] transition-all duration-100" style="width: 0%;"></div>
         </div>
-        <span id="rejectedCounter" class="font-mono-astro text-[10px] text-[#9e2626] whitespace-nowrap" title="Frames descartados por tremor">
+        <span id="rejectedCounter" class="font-mono-astro text-[10px] text-[#9e2626] whitespace-nowrap">
             Desc: 0
         </span>
     </div>
 
-    <!-- ÁREA CENTRAL COM VISOR CIRCULAR DO FOCALIZADOR / OCULAR -->
+    <!-- ÁREA CENTRAL COM VISOR CIRCULAR -->
     <main class="relative flex-1 w-full bg-black flex items-center justify-center overflow-hidden p-2">
         <video id="cameraVideo" playsinline autoplay muted style="position:absolute; width:1px; height:1px; opacity:0.01; pointer-events:none;"></video>
 
-        <!-- Container Circular da Ocular -->
         <div id="viewportWrapper" class="relative flex items-center justify-center eyepiece-frame bg-black" style="width: min(88vw, 48dvh); height: min(88vw, 48dvh);">
             <canvas id="displayCanvas" class="w-full h-full object-cover cursor-crosshair z-10"></canvas>
-
-            <!-- Borda pulsante a cada frame aceito -->
             <div id="capturePulseBorder" class="pointer-events-none absolute inset-0 rounded-full border-2 border-[#FF2A2A] opacity-0 z-20"></div>
-
-            <!-- Retículo de Centralização -->
             <div id="reticleOverlay" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-35 z-20">
                 <div class="w-14 h-14 border border-[#FF2A2A] rounded-full flex items-center justify-center">
                     <div class="w-1 h-1 bg-[#FF2A2A] rounded-full"></div>
@@ -181,26 +175,29 @@
             </div>
         </div>
 
-        <!-- Banner de Aviso -->
+        <!-- Toast -->
         <div id="toastBanner" class="hidden absolute top-2 left-3 right-3 mx-auto max-w-md bg-[#1a0000]/95 border border-[#8B0000] text-[#FF2A2A] px-3 py-2 rounded-xl text-xs shadow-lg z-30 flex items-center justify-between gap-2">
             <span id="toastText">Inicializando sensor...</span>
             <button onclick="hideToast()" class="text-[#FF2A2A] font-bold px-1.5">✕</button>
         </div>
 
-        <!-- Badges de Status e Espectro de Gases (Canto inferior esquerdo) -->
+        <!-- Telemetria de Registro e Wavelets (estilo Siril Console) -->
         <div class="absolute bottom-2 left-2 flex flex-col gap-1 pointer-events-none z-20">
             <span id="badgeMode" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-black/85 border border-[#4a0000] text-[#FF2A2A]">
                 LIVE VIEW
+            </span>
+            <span id="badgeRegistration" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-[#051a0c]/90 border border-[#15803d] text-[#86efac]">
+                REG: Δx 0.0 | Δy 0.0 | θ 0.00°
             </span>
             <span id="badgeGasSpectrum" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-[#0a041a]/90 border border-[#4c1d95] text-[#c4b5fd]">
                 GÁS: AGUARDANDO
             </span>
             <span id="badgeSharpnessBoost" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-[#03141a]/90 border border-[#0e7490] text-[#67e8f9]">
-                NITIDEZ: 0%
+                WAVELET: N=0
             </span>
         </div>
 
-        <!-- Botões rápidos sobre o visor (Canto inferior direito) -->
+        <!-- Botões sobre o visor -->
         <div class="absolute bottom-2 right-2 flex flex-col gap-1.5 z-20 items-end">
             <button onclick="autoIdentifySkyObject()" class="px-2.5 py-1.5 rounded-lg bg-[#051533]/95 border border-[#3b82f6] text-[11px] font-bold text-[#93c5fd] active:scale-95 shadow-lg">
                 🔍 Identificar Alvo
@@ -219,15 +216,14 @@
         </div>
     </main>
 
-    <!-- PAINEL DE CONTROLES INFERIOR -->
+    <!-- PAINEL INFERIOR -->
     <section class="bg-[#080000] border-t border-[#3d0000] z-20 shrink-0 flex flex-col">
-        
         <div class="grid grid-cols-3 border-b border-[#290000] text-xs font-semibold">
             <button id="tabBtnCapture" onclick="switchTab('capture')" class="py-2.5 text-center border-b-2 border-[#FF2A2A] text-[#FF2A2A] bg-[#140000]">
-                1. Sessão & Ocular
+                1. Sessão & Registro
             </button>
             <button id="tabBtnStretch" onclick="switchTab('stretch')" class="py-2.5 text-center border-b-2 border-transparent text-[#7a1c1c]">
-                2. Gases, Cor & Nitidez
+                2. Siril MTF & Wavelets
             </button>
             <button id="tabBtnCamera" onclick="switchTab('camera')" class="py-2.5 text-center border-b-2 border-transparent text-[#7a1c1c]">
                 3. Hardware Celular
@@ -235,8 +231,7 @@
         </div>
 
         <div class="p-3 h-36 overflow-y-auto no-scrollbar">
-            
-            <!-- ABA 1: TEMPO DE EXPOSIÇÃO E FRAMES -->
+            <!-- ABA 1 -->
             <div id="tabCapture" class="space-y-2.5">
                 <div class="grid grid-cols-2 gap-2">
                     <div class="bg-[#120000] border border-[#4a0000] rounded-xl p-2 flex flex-col justify-between">
@@ -270,17 +265,34 @@
                     </button>
 
                     <button id="btnToggleAlign" onclick="toggleStarAlignment()" class="flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl border border-[#8B0000] bg-[#1f0000] text-[10px] font-semibold text-[#FF2A2A] active:scale-95 transition">
-                        <span id="alignBtnLabel">✦ Alinhar: ON</span>
+                        <span id="alignBtnLabel">✦ Alinhar+Rot: ON</span>
                     </button>
 
                     <button id="btnViewResult" onclick="openResultModal()" class="flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl border border-[#5c0000] bg-[#140000] text-[10px] font-semibold text-[#FF2A2A] active:scale-95 transition">
-                        <span>🖼️ Resultado / RAW</span>
+                        <span>🖼️ Resultado / FITS</span>
                     </button>
                 </div>
             </div>
 
-            <!-- ABA 2: SEPARAÇÃO ESPECTRAL (GASES H-α / O-III), COR DAS ESTRELAS & NITIDEZ PROGRESSIVA -->
+            <!-- ABA 2: SIRIL MTF AUTOSTRETCH + DECONVOLUÇÃO WAVELET MULTIESCALA -->
             <div id="tabStretch" class="hidden space-y-2">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span>Wavelet Nitidez</span>
+                            <span id="valProgSharp" class="font-mono-astro text-[#67e8f9]">1.35x</span>
+                        </div>
+                        <input type="range" id="sliderProgSharp" min="0" max="2.5" step="0.05" value="1.35">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span>Curva MTF (Siril)</span>
+                            <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">Auto</span>
+                        </div>
+                        <input type="range" id="sliderStretch" min="1" max="20" step="0.5" value="6.5">
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
@@ -301,44 +313,27 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Nitidez Progressiva</span>
-                            <span id="valProgSharp" class="font-mono-astro text-[#67e8f9]">Auto (1.0x)</span>
+                            <span>Corte Fundo (Black)</span>
+                            <span id="valBlack" class="font-mono-astro text-[#FF2A2A]">0.06</span>
                         </div>
-                        <input type="range" id="sliderProgSharp" min="0" max="2.0" step="0.1" value="1.0">
+                        <input type="range" id="sliderBlack" min="0" max="0.60" step="0.01" value="0.06">
                     </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Arcsinh (Nebulosas)</span>
-                            <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">3.5x</span>
+                            <span>Redução Estrelas</span>
+                            <span id="valStarTight" class="font-mono-astro text-[#FF2A2A]">1.30</span>
                         </div>
-                        <input type="range" id="sliderStretch" min="1" max="25" step="0.5" value="3.5">
+                        <input type="range" id="sliderStarTight" min="1.0" max="2.5" step="0.05" value="1.30">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Corte Fundo (Black)</span>
-                            <span id="valBlack" class="font-mono-astro text-[#FF2A2A]">0.08</span>
-                        </div>
-                        <input type="range" id="sliderBlack" min="0" max="0.80" step="0.01" value="0.08">
-                    </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
                             <span>Tom Azul Céu</span>
-                            <span id="valSkyBlue" class="font-mono-astro text-[#6ba3ff]">30%</span>
+                            <span id="valSkyBlue" class="font-mono-astro text-[#6ba3ff]">25%</span>
                         </div>
-                        <input type="range" id="sliderSkyBlue" min="0" max="100" step="5" value="30">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Estrelas Pontuais</span>
-                            <span id="valStarTight" class="font-mono-astro text-[#FF2A2A]">1.35</span>
-                        </div>
-                        <input type="range" id="sliderStarTight" min="1.0" max="2.5" step="0.05" value="1.35">
+                        <input type="range" id="sliderSkyBlue" min="0" max="100" step="5" value="25">
                     </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
@@ -354,7 +349,7 @@
                 </div>
             </div>
 
-            <!-- ABA 3: RECURSOS DO CELULAR (HARDWARE SENSOR, ZOOM ÓPTICO, FOCO INFINITO & ANTI-TREMOR) -->
+            <!-- ABA 3 -->
             <div id="tabCamera" class="hidden space-y-2">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -366,10 +361,10 @@
                     </div>
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Rejeição Tremor</span>
-                            <span id="valSharpnessGate" class="font-mono-astro text-[#FF2A2A]">75%</span>
+                            <span>Filtro Seeing/FWHM</span>
+                            <span id="valSharpnessGate" class="font-mono-astro text-[#FF2A2A]">65%</span>
                         </div>
-                        <input type="range" id="sliderQualityGate" min="0" max="95" step="5" value="75">
+                        <input type="range" id="sliderQualityGate" min="0" max="95" step="5" value="65">
                     </div>
                 </div>
 
@@ -393,7 +388,6 @@
                     Verificando sensores do celular...
                 </p>
             </div>
-
         </div>
 
         <!-- BARRA DE BOTÕES PRINCIPAIS -->
@@ -414,24 +408,24 @@
                 <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                 </svg>
-                <span class="text-[10px] font-bold uppercase">Salvar RAW</span>
+                <span class="text-[10px] font-bold uppercase">Salvar FITS</span>
             </button>
         </div>
     </section>
 
-    <!-- MODAL DE IDENTIFICAÇÃO AUTOMÁTICA & CATÁLOGO -->
+    <!-- MODAL DE CATÁLOGO -->
     <div id="catalogModal" class="hidden fixed inset-0 bg-black/95 z-50 flex flex-col items-center justify-center p-3">
         <div class="bg-[#0a0000] border border-[#8B0000] rounded-2xl p-4 max-w-lg w-full shadow-2xl flex flex-col max-h-[90dvh]">
             <div class="flex justify-between items-center border-b border-[#3d0000] pb-2 mb-2.5">
                 <div>
-                    <h3 class="text-sm font-bold text-[#FF2A2A] uppercase tracking-wider">📖 Catálogo & Espectro</h3>
-                    <p class="text-[10px] text-[#b82828]">Identificação automática de nebulosas (H-α / O-III) e aglomerados</p>
+                    <h3 class="text-sm font-bold text-[#FF2A2A] uppercase tracking-wider">📖 Catálogo & Presets Siril</h3>
+                    <p class="text-[10px] text-[#b82828]">Curvas MTF e Wavelets calibrados por objeto</p>
                 </div>
                 <button onclick="closeCatalogModal()" class="px-2.5 py-1 rounded-lg border border-[#4a0000] text-xs text-[#FF2A2A]">Fechar</button>
             </div>
 
             <button onclick="closeCatalogModal(); autoIdentifySkyObject();" class="w-full py-2 mb-2.5 rounded-xl bg-[#071838] border border-[#3b82f6] text-xs font-bold text-[#93c5fd] uppercase">
-                🔍 Analisar Gases & Estrelas no Campo Atual
+                🔍 Analisar Campo & Identificar Automaticamente
             </button>
 
             <div class="flex gap-1.5 mb-2.5 overflow-x-auto no-scrollbar shrink-0">
@@ -474,10 +468,10 @@
 
             <div class="grid grid-cols-2 gap-2 mt-3">
                 <button onclick="exportRawFits()" class="py-2.5 px-2 rounded-xl bg-[#071838] border border-[#3b82f6] text-xs font-bold text-[#93c5fd] uppercase active:scale-95">
-                    🧬 RAW FITS 16-bit
+                    🧬 FITS 16-bit (Abrir no Siril)
                 </button>
                 <button onclick="exportRawTiff16()" class="py-2.5 px-2 rounded-xl bg-[#071838] border border-[#3b82f6] text-xs font-bold text-[#93c5fd] uppercase active:scale-95">
-                    🎞️ RAW TIFF 16-bit
+                    🎞️ TIFF 16-bit Linear
                 </button>
             </div>
 
@@ -486,7 +480,7 @@
                     Continuar Captando
                 </button>
                 <button onclick="exportPNG()" class="py-2 rounded-xl bg-[#8B0000] border border-[#FF2A2A] text-xs font-bold text-black uppercase">
-                    🖼️ Baixar PNG
+                    🖼️ Baixar PNG Processado
                 </button>
             </div>
         </div>
@@ -505,9 +499,6 @@
     </div>
 
     <script>
-        /**
-         * CATÁLOGO COM SAZONALIDADE E ASSINATURA ESPECTRAL DE GASES (H-alfa / O-III / Reflexão)
-         */
         const ASTRO_CATALOG = [
             {
                 code: 'M42',
@@ -516,8 +507,8 @@
                 constellation: 'Órion',
                 mag: '4.0',
                 months: [10, 11, 12, 1, 2, 3],
-                tip32mm: 'Rica em H-alfa (magenta/rubi) nas asas externas e O-III (ciano sutil) no núcleo do Trapézio. A nitidez progressiva revela os veios escuros da Boca do Peixe.',
-                preset: { expSec: 3, frames: 20, black: 0.08, skyBlue: 30, tight: 1.30, stretch: 5.5, starColor: 1.50, gasBoost: 1.65, progSharp: 1.1, gain: 2.5, spikes: 35 }
+                tip32mm: 'Wavelet 1.45x + MTF 7.5: revela as asas de H-alfa, o núcleo O-III e os veios escuros da Boca do Peixe conforme os frames acumulam.',
+                preset: { expSec: 3, frames: 20, black: 0.05, skyBlue: 25, tight: 1.25, stretch: 7.5, starColor: 1.50, gasBoost: 1.70, progSharp: 1.45, gain: 2.5, spikes: 35 }
             },
             {
                 code: 'M45',
@@ -526,8 +517,8 @@
                 constellation: 'Touro',
                 mag: '1.6',
                 months: [10, 11, 12, 1, 2, 3],
-                tip32mm: 'Estrelas quentes tipo B azul-safira cercadas por nebulosa de reflexão azulada (Mérope e Maia).',
-                preset: { expSec: 3, frames: 20, black: 0.07, skyBlue: 40, tight: 1.40, stretch: 4.0, starColor: 1.65, gasBoost: 1.50, progSharp: 1.0, gain: 2.2, spikes: 50 }
+                tip32mm: 'Estrelas azuis tipo B com nebulosidade de reflexão de Mérope.',
+                preset: { expSec: 3, frames: 20, black: 0.05, skyBlue: 35, tight: 1.35, stretch: 5.5, starColor: 1.65, gasBoost: 1.55, progSharp: 1.25, gain: 2.2, spikes: 50 }
             },
             {
                 code: 'NGC 3372',
@@ -536,8 +527,8 @@
                 constellation: 'Carina',
                 mag: '1.0',
                 months: [12, 1, 2, 3, 4, 5, 6],
-                tip32mm: 'Emissão intensa de H-alfa e S-II com pilares de poeira escura esculpidos por estrelas massivas.',
-                preset: { expSec: 3, frames: 20, black: 0.09, skyBlue: 30, tight: 1.35, stretch: 4.8, starColor: 1.50, gasBoost: 1.65, progSharp: 1.1, gain: 2.2, spikes: 40 }
+                tip32mm: 'Pilares escuros e emissão H-alfa/O-III bem definidos com Wavelet multiescala.',
+                preset: { expSec: 3, frames: 20, black: 0.06, skyBlue: 25, tight: 1.30, stretch: 6.5, starColor: 1.50, gasBoost: 1.70, progSharp: 1.45, gain: 2.2, spikes: 40 }
             },
             {
                 code: 'NGC 4755',
@@ -546,8 +537,8 @@
                 constellation: 'Cruzeiro do Sul',
                 mag: '4.2',
                 months: [2, 3, 4, 5, 6, 7],
-                tip32mm: 'Contraste entre estrelas azuis jovens e a supergigante vermelha Kappa Crucis no centro.',
-                preset: { expSec: 2, frames: 15, black: 0.06, skyBlue: 40, tight: 1.50, stretch: 2.2, starColor: 1.75, gasBoost: 1.15, progSharp: 1.0, gain: 1.8, spikes: 45 }
+                tip32mm: 'Estrelas pontuais com alto contraste entre azuis jovens e Kappa Crucis vermelha.',
+                preset: { expSec: 2, frames: 15, black: 0.05, skyBlue: 35, tight: 1.45, stretch: 3.5, starColor: 1.75, gasBoost: 1.20, progSharp: 1.30, gain: 1.8, spikes: 45 }
             },
             {
                 code: 'NGC 5139',
@@ -556,8 +547,8 @@
                 constellation: 'Centauro',
                 mag: '3.7',
                 months: [3, 4, 5, 6, 7, 8],
-                tip32mm: 'Milhares de estrelas douradas e azuladas resolvidas no núcleo conforme a nitidez progressiva sobe.',
-                preset: { expSec: 2, frames: 20, black: 0.07, skyBlue: 35, tight: 1.65, stretch: 2.4, starColor: 1.35, gasBoost: 1.10, progSharp: 1.2, gain: 1.8, spikes: 0 }
+                tip32mm: 'Deconvolução Wavelet separa milhares de estrelas individuais no núcleo.',
+                preset: { expSec: 2, frames: 20, black: 0.05, skyBlue: 30, tight: 1.55, stretch: 4.0, starColor: 1.35, gasBoost: 1.10, progSharp: 1.55, gain: 1.8, spikes: 0 }
             },
             {
                 code: 'M8',
@@ -566,8 +557,8 @@
                 constellation: 'Sagitário',
                 mag: '6.0',
                 months: [5, 6, 7, 8, 9, 10],
-                tip32mm: 'Nebulosa de emissão rica em H-alfa com canal escuro central e aglomerado NGC 6530.',
-                preset: { expSec: 4, frames: 25, black: 0.10, skyBlue: 28, tight: 1.30, stretch: 6.5, starColor: 1.55, gasBoost: 1.70, progSharp: 1.1, gain: 2.8, spikes: 25 }
+                tip32mm: 'Filamentos de H-alfa e canal escuro da Ampulheta.',
+                preset: { expSec: 4, frames: 25, black: 0.07, skyBlue: 25, tight: 1.25, stretch: 8.5, starColor: 1.55, gasBoost: 1.75, progSharp: 1.45, gain: 2.8, spikes: 25 }
             },
             {
                 code: 'M20',
@@ -576,18 +567,8 @@
                 constellation: 'Sagitário',
                 mag: '6.3',
                 months: [5, 6, 7, 8, 9, 10],
-                tip32mm: 'Combina emissão H-alfa vermelha dividida por 3 faixas de poeira e reflexão azulada.',
-                preset: { expSec: 4, frames: 25, black: 0.10, skyBlue: 32, tight: 1.35, stretch: 7.0, starColor: 1.60, gasBoost: 1.75, progSharp: 1.1, gain: 3.0, spikes: 0 }
-            },
-            {
-                code: 'M7',
-                name: 'Aglomerado de Ptolomeu',
-                type: 'cluster',
-                constellation: 'Escorpião',
-                mag: '3.3',
-                months: [5, 6, 7, 8, 9, 10],
-                tip32mm: 'Estrelas brilhantes com cores espectrais bem separadas no ferrão do Escorpião.',
-                preset: { expSec: 2, frames: 15, black: 0.08, skyBlue: 35, tight: 1.55, stretch: 2.0, starColor: 1.45, gasBoost: 1.15, progSharp: 1.0, gain: 1.8, spikes: 35 }
+                tip32mm: 'Três faixas escuras de poeira dividindo o núcleo de emissão vermelha e reflexão azul.',
+                preset: { expSec: 4, frames: 25, black: 0.07, skyBlue: 28, tight: 1.30, stretch: 9.0, starColor: 1.60, gasBoost: 1.80, progSharp: 1.45, gain: 3.0, spikes: 0 }
             },
             {
                 code: 'M104',
@@ -596,8 +577,8 @@
                 constellation: 'Virgem',
                 mag: '8.0',
                 months: [3, 4, 5, 6, 7],
-                tip32mm: 'A nitidez progressiva destaca a faixa equatorial de poeira escura cruzando o bojo dourado.',
-                preset: { expSec: 5, frames: 30, black: 0.12, skyBlue: 30, tight: 1.40, stretch: 6.0, starColor: 1.25, gasBoost: 1.35, progSharp: 1.2, gain: 3.2, spikes: 0 }
+                tip32mm: 'Wavelet 1.55x destaca a faixa de poeira equatorial.',
+                preset: { expSec: 5, frames: 30, black: 0.08, skyBlue: 25, tight: 1.35, stretch: 8.0, starColor: 1.25, gasBoost: 1.35, progSharp: 1.55, gain: 3.2, spikes: 0 }
             },
             {
                 code: 'LUA',
@@ -606,8 +587,8 @@
                 constellation: 'Sistema Solar',
                 mag: '-12.7',
                 months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-                tip32mm: 'Alvo brilhante! Realça cores minerais dos mares lunares (titânio azulado vs ferro alaranjado) e nitidez nas crateras.',
-                preset: { expSec: 1, frames: 10, black: 0.03, skyBlue: 0, tight: 1.15, stretch: 1.0, starColor: 1.35, gasBoost: 1.35, progSharp: 1.3, gain: 1.0, spikes: 0 }
+                tip32mm: 'Wavelets finos revelam microcrateras e cadeias montanhosas ao longo do terminador.',
+                preset: { expSec: 1, frames: 12, black: 0.02, skyBlue: 0, tight: 1.10, stretch: 1.5, starColor: 1.35, gasBoost: 1.35, progSharp: 1.70, gain: 1.0, spikes: 0 }
             }
         ];
 
@@ -626,14 +607,6 @@
             videoTrack: null,
             wakeLock: null,
 
-            hwCapabilities: {
-                manualFocus: false,
-                manualIso: false,
-                manualExposure: false,
-                hardwareZoom: false,
-                gyroscope: false
-            },
-
             width: 0,
             height: 0,
             isCircularViewport: true,
@@ -644,9 +617,11 @@
 
             subFrameBuffer: null,
             subFrameCount: 0,
-            lightSumBuffer: null,
+            lightSumBuffer: null,     // Acumulador ponderado por nitidez (FWHM weight)
+            totalWeightSum: 0,        // Soma total dos pesos de qualidade dos frames
             previewBuffer: null,
-            smoothWorkBuffer: null, // Buffer auxiliar para separação espacial (gás difuso vs detalhe fino)
+            waveletFineBuffer: null,  // Escala Wavelet 1 (detalhes finos 1-2px)
+            waveletMedBuffer: null,   // Escala Wavelet 2 (estruturas médias 3-6px)
             lightFrameCount: 0,
             rejectedFrameCount: 0,
             totalExposureSec: 0,
@@ -662,18 +637,18 @@
 
             alignEnabled: true,
             skyNeutralization: true,
-            qualityGateThreshold: 0.75,
+            qualityGateThreshold: 0.65,
             refStars: [],
             refSharpness: 0,
-            lastShift: { dx: 0, dy: 0 },
+            lastTransform: { dx: 0, dy: 0, angleRad: 0 },
 
-            blackPoint: 0.08,
-            skyBlueTint: 30,
-            starTightening: 1.35,
-            stretchFactor: 3.5,
+            blackPoint: 0.06,
+            skyBlueTint: 25,
+            starTightening: 1.30,
+            stretchFactor: 6.5,
             starColorBoost: 1.45,
-            nebulaGasBoost: 1.55,      // Realce seletivo das bandas de emissão (H-alfa, O-III, Reflexão)
-            progressiveSharpness: 1.0, // Multiplicador da nitidez que escala com sqrt(N) frames
+            nebulaGasBoost: 1.55,
+            progressiveSharpness: 1.35,
             integrationGain: 2.2,
             spikeIntensity: 0,
             spikeStyle: '4-45'
@@ -681,7 +656,7 @@
 
         /**
          * ============================================================================
-         * 1. ANÁLISE ESPECTRAL DOS GASES (H-alfa, O-III, Reflexão) & AUTO-IDENTIFICAÇÃO
+         * 1. ANÁLISE ESPECTRAL DOS GASES & AUTO-IDENTIFICAÇÃO
          * ============================================================================
          */
         function analyzeSpectralGases(buf, scale) {
@@ -691,13 +666,9 @@
             const cy = h / 2;
             const radius = Math.min(w, h) * 0.45;
 
-            let haEnergy = 0;   // Vermelho / Hidrogênio-Alfa
-            let oiiiEnergy = 0; // Verde-Ciano / Oxigênio-III
-            let refEnergy = 0;  // Azul / Reflexão
-            let starPixels = 0;
-            let diffusePixels = 0;
-            let coreLumSum = 0, coreSamples = 0;
-            let sampled = 0;
+            let haEnergy = 0, oiiiEnergy = 0, refEnergy = 0;
+            let starPixels = 0, diffusePixels = 0;
+            let coreLumSum = 0, coreSamples = 0, sampled = 0;
 
             for (let y = 0; y < h; y += 4) {
                 for (let x = 0; x < w; x += 4) {
@@ -717,7 +688,7 @@
 
                     if (lum > 195) {
                         starPixels++;
-                    } else if (lum > 30) {
+                    } else if (lum > 24) {
                         diffusePixels++;
                         haEnergy += Math.max(0, r - 0.5 * (g + b));
                         oiiiEnergy += Math.max(0, 0.55 * g + 0.45 * b - r);
@@ -733,12 +704,12 @@
             const totalGas = haEnergy + oiiiEnergy + refEnergy;
             let gasLabel = 'CAMPO ESTELAR';
 
-            if (totalGas > sampled * 1.2) {
+            if (totalGas > sampled * 0.9) {
                 const parts = [];
-                if (haEnergy > totalGas * 0.32) parts.push('H-α');
-                if (oiiiEnergy > totalGas * 0.28) parts.push('O-III');
-                if (refEnergy > totalGas * 0.32) parts.push('REFL');
-                gasLabel = parts.length > 0 ? `GÁS: ${parts.join(' + ')}` : 'GÁS: EMISSÃO MISTA';
+                if (haEnergy > totalGas * 0.30) parts.push('H-α');
+                if (oiiiEnergy > totalGas * 0.26) parts.push('O-III');
+                if (refEnergy > totalGas * 0.30) parts.push('REFL');
+                gasLabel = parts.length > 0 ? `GÁS: ${parts.join(' + ')}` : 'GÁS: EMISSÃO';
             }
             badgeGas.textContent = gasLabel;
 
@@ -766,15 +737,12 @@
             if (spec.meanCoreLum > 175 && spec.diffuseRatio > 0.35) {
                 detectedType = 'solar';
                 reason = 'Superfície estendida de alta luminância';
-            } else if (spec.diffuseRatio > 0.06 && (spec.haDominant || spec.refDominant)) {
+            } else if (spec.diffuseRatio > 0.05 && (spec.haDominant || spec.refDominant)) {
                 detectedType = 'nebula';
                 reason = `Nebulosidade detectada (${spec.gasLabel})`;
-            } else if (spec.diffuseRatio > 0.05 && spec.starRatio < 0.015) {
+            } else if (spec.diffuseRatio > 0.04 && spec.starRatio < 0.015) {
                 detectedType = 'galaxy';
                 reason = 'Núcleo difuso elíptico';
-            } else {
-                detectedType = 'cluster';
-                reason = 'Campo rico em estrelas pontuais';
             }
 
             const currentMonth = new Date().getMonth() + 1;
@@ -783,17 +751,11 @@
 
             if (seasonalMatch) {
                 selectCatalogObject(seasonalMatch.code, true);
-                const msg = `Identificado: ${seasonalMatch.code} (${seasonalMatch.name}) — ${reason}.`;
-                showToast(msg, 5000);
-                speakNotification(`Objeto identificado: ${seasonalMatch.name}. Gases e estrelas calibrados.`);
+                showToast(`Identificado: ${seasonalMatch.code} (${seasonalMatch.name}) — ${reason}.`, 5000);
+                speakNotification(`Objeto identificado: ${seasonalMatch.name}. Curva MTF e Wavelets calibrados.`);
             }
         }
 
-        /**
-         * ============================================================================
-         * 2. ALTERNAR VISOR CIRCULAR (OCULAR / FOCALIZADOR) VS RETANGULAR
-         * ============================================================================
-         */
         function toggleViewportShape() {
             state.isCircularViewport = !state.isCircularViewport;
             const wrapper = document.getElementById('viewportWrapper');
@@ -807,7 +769,6 @@
                 wrapper.style.height = 'min(88vw, 48dvh)';
                 pulse.classList.add('rounded-full');
                 btn.textContent = '⭕ Ocular';
-                showToast('Modo Ocular Circular ativado.', 2500);
             } else {
                 wrapper.classList.remove('eyepiece-frame');
                 wrapper.classList.add('rect-frame');
@@ -815,7 +776,6 @@
                 wrapper.style.height = '100%';
                 pulse.classList.remove('rounded-full');
                 btn.textContent = '▭ Retâng.';
-                showToast('Modo Sensor Retangular completo ativado.', 2500);
             }
 
             if (state.lightFrameCount > 0) {
@@ -823,14 +783,8 @@
             }
         }
 
-        /**
-         * ============================================================================
-         * 3. VOZ EM PORTUGUÊS + BEEP SUAVE
-         * ============================================================================
-         */
         function speakNotification(text) {
             if (!state.voiceEnabled) return;
-
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (AudioCtx) {
@@ -875,9 +829,8 @@
         }
 
         function getCurrentLightMultiplier() {
-            const n = Math.max(1, state.lightFrameCount);
-            const exposureBoost = 1.0 + Math.pow(n - 1, 0.58) * 0.75;
-            return (state.integrationGain * exposureBoost) / n;
+            const wSum = Math.max(0.001, state.totalWeightSum);
+            return state.integrationGain / wSum;
         }
 
         function showToast(msg, duration = 4000) {
@@ -921,20 +874,16 @@
             const btns = ['All', 'Nebula', 'Cluster', 'Galaxy', 'Solar'];
             btns.forEach(b => {
                 const el = document.getElementById(`catFilter${b}`);
-                if (b.toLowerCase() === category) {
-                    el.className = 'px-2.5 py-1 rounded-lg bg-[#8B0000] text-black font-bold text-[10px] uppercase';
-                } else {
-                    el.className = 'px-2.5 py-1 rounded-lg bg-[#140000] border border-[#4a0000] text-[#d43838] text-[10px] uppercase';
-                }
+                el.className = b.toLowerCase() === category
+                    ? 'px-2.5 py-1 rounded-lg bg-[#8B0000] text-black font-bold text-[10px] uppercase'
+                    : 'px-2.5 py-1 rounded-lg bg-[#140000] border border-[#4a0000] text-[#d43838] text-[10px] uppercase';
             });
             renderCatalogList(category);
         }
 
         function renderCatalogList(category) {
             const container = document.getElementById('catalogList');
-            const items = category === 'all'
-                ? ASTRO_CATALOG
-                : ASTRO_CATALOG.filter(obj => obj.type === category);
+            const items = category === 'all' ? ASTRO_CATALOG : ASTRO_CATALOG.filter(obj => obj.type === category);
 
             container.innerHTML = items.map(obj => `
                 <div class="bg-[#120000] border border-[#4a0000] rounded-xl p-3 flex flex-col gap-1.5">
@@ -950,7 +899,7 @@
                     <p class="text-[11px] text-[#b82828] leading-snug">${obj.tip32mm}</p>
                     <div class="flex justify-between items-center pt-1 mt-0.5 border-t border-[#290000]">
                         <span class="font-mono-astro text-[9px] text-[#7a1c1c]">
-                            Preset: ${obj.preset.frames}x${obj.preset.expSec}s | Gás ${obj.preset.gasBoost}x
+                            Preset: ${obj.preset.frames}x${obj.preset.expSec}s | Wavelet ${obj.preset.progSharp}x
                         </span>
                         <button onclick="selectCatalogObject('${obj.code}')" class="px-3 py-1 rounded-lg bg-[#8B0000] border border-[#FF2A2A] text-[10px] font-bold text-black uppercase active:scale-95">
                             Aplicar Alvo
@@ -990,7 +939,7 @@
             document.getElementById('sliderStarColor').value = p.starColor;
             document.getElementById('valStarColor').textContent = `${p.starColor.toFixed(2)}x`;
             document.getElementById('sliderProgSharp').value = p.progSharp;
-            document.getElementById('valProgSharp').textContent = p.progSharp > 0 ? `Auto (${p.progSharp.toFixed(1)}x)` : 'OFF';
+            document.getElementById('valProgSharp').textContent = `${p.progSharp.toFixed(2)}x`;
 
             document.getElementById('sliderSkyBlue').value = p.skyBlue;
             document.getElementById('valSkyBlue').textContent = `${p.skyBlue}%`;
@@ -999,7 +948,7 @@
             document.getElementById('sliderStarTight').value = p.tight;
             document.getElementById('valStarTight').textContent = p.tight.toFixed(2);
             document.getElementById('sliderStretch').value = p.stretch;
-            document.getElementById('valStretch').textContent = `${p.stretch.toFixed(1)}x`;
+            document.getElementById('valStretch').textContent = `MTF ${p.stretch.toFixed(1)}`;
 
             document.getElementById('sliderSpikes').value = p.spikes;
             document.getElementById('valSpikes').textContent = p.spikes > 0 ? `${p.spikes}%` : 'OFF';
@@ -1055,7 +1004,6 @@
                 setupDimensions();
                 setupCameraControls();
                 requestWakeLock();
-
                 startMainLoop();
             } catch (err) {
                 showToast('Erro ao acessar câmera. Verifique permissão HTTPS.', 0);
@@ -1079,10 +1027,12 @@
             state.subFrameBuffer = new Float32Array(pixelCount);
             state.lightSumBuffer = new Float32Array(pixelCount);
             state.previewBuffer = new Float32Array(pixelCount);
-            state.smoothWorkBuffer = new Float32Array(pixelCount);
+            state.waveletFineBuffer = new Float32Array(pixelCount);
+            state.waveletMedBuffer = new Float32Array(pixelCount);
             state.darkSumBuffer = new Float32Array(pixelCount);
             state.subFrameCount = 0;
             state.lightFrameCount = 0;
+            state.totalWeightSum = 0;
             state.rejectedFrameCount = 0;
             state.darkFrameCount = 0;
             state.totalExposureSec = 0;
@@ -1095,13 +1045,8 @@
             const note = document.getElementById('cameraCapNote');
             const activeFeatures = [];
 
-            if (window.DeviceOrientationEvent) {
-                state.hwCapabilities.gyroscope = true;
-                activeFeatures.push('Giroscópio');
-            }
-
             if (!state.videoTrack || typeof state.videoTrack.getCapabilities !== 'function') {
-                note.textContent = 'Integração linear 32-bit + separação espectral ativa.';
+                note.textContent = 'Motor Siril MTF + Deconvolução Wavelet ativo.';
                 return;
             }
 
@@ -1109,21 +1054,19 @@
             const autoBoost = [];
 
             if (caps.exposureTime) {
-                state.hwCapabilities.manualExposure = true;
                 activeFeatures.push('Obturador');
-                autoBoost.push({ exposureMode: 'manual', exposureTime: caps.exposureTime.max * 0.9 });
+                autoBoost.push({ exposureMode: 'manual', exposureTime: caps.exposureTime.max * 0.95 });
             }
 
             const sliderIso = document.getElementById('sliderIso');
             const valIso = document.getElementById('valIso');
             if (caps.iso) {
-                state.hwCapabilities.manualIso = true;
                 activeFeatures.push('ISO');
                 sliderIso.disabled = false;
                 sliderIso.min = caps.iso.min;
                 sliderIso.max = caps.iso.max;
                 sliderIso.step = caps.iso.step || 50;
-                const initIso = Math.min(caps.iso.max, 1200);
+                const initIso = Math.min(caps.iso.max, 1600);
                 sliderIso.value = initIso;
                 valIso.textContent = `ISO ${initIso}`;
                 autoBoost.push({ iso: initIso });
@@ -1131,16 +1074,13 @@
                 sliderIso.oninput = async () => {
                     const val = parseInt(sliderIso.value);
                     valIso.textContent = `ISO ${val}`;
-                    try {
-                        await state.videoTrack.applyConstraints({ advanced: [{ iso: val }] });
-                    } catch (e) {}
+                    try { await state.videoTrack.applyConstraints({ advanced: [{ iso: val }] }); } catch (e) {}
                 };
             }
 
             const sliderFocus = document.getElementById('sliderFocus');
             const valFocus = document.getElementById('valFocus');
             if (caps.focusDistance) {
-                state.hwCapabilities.manualFocus = true;
                 activeFeatures.push('Foco ∞');
                 sliderFocus.disabled = false;
                 sliderFocus.min = caps.focusDistance.min;
@@ -1160,13 +1100,18 @@
                 };
             }
 
+            // Desliga redução de ruído agressiva se o driver suportar
+            if (caps.noiseReductionMode) {
+                autoBoost.push({ noiseReductionMode: 'off' });
+            }
+
             if (autoBoost.length > 0) {
                 state.videoTrack.applyConstraints({ advanced: autoBoost }).catch(() => {});
             }
 
             note.textContent = activeFeatures.length > 0
-                ? `Recursos ativos do celular: ${activeFeatures.join(' • ')}`
-                : 'Recursos ativos: Integração Linear 32-bit • Anti-Tremor • Voz';
+                ? `Hardware ativo: ${activeFeatures.join(' • ')} | Alinhamento Afim + Wavelets`
+                : 'Alinhamento Afim Subpixel + Deconvolução Wavelet Multiescala';
         }
 
         function drawVideoCenteredWithOcularZoom() {
@@ -1210,10 +1155,16 @@
             return { r: findPct(histR), g: findPct(histG), b: findPct(histB) };
         }
 
-        function detectBrightStarsFromFloat(floatBuf, w, h, scale, skyBg, maxStars = 14) {
+        /**
+         * ============================================================================
+         * 2. DETECÇÃO DE ESTRELAS E MEDIÇÃO DE NITIDEZ (FWHM / SHARPNESS SCORE)
+         * Limiar sensível (lum > 14) para capturar estrelas de campo mesmo em nebulosas
+         * ============================================================================
+         */
+        function detectBrightStarsFromFloat(floatBuf, w, h, scale, skyBg, maxStars = 22) {
             const candidates = [];
-            const margin = Math.floor(Math.min(w, h) * 0.14);
-            const step = 3;
+            const margin = Math.floor(Math.min(w, h) * 0.12);
+            const step = 2;
             const bgLum = 0.299 * skyBg.r + 0.587 * skyBg.g + 0.114 * skyBg.b;
 
             const getLum = (px, py) => {
@@ -1224,12 +1175,12 @@
             for (let y = margin; y < h - margin; y += step) {
                 for (let x = margin; x < w - margin; x += step) {
                     const lum = getLum(x, y);
-                    if (lum > 26) {
+                    if (lum > 14) {
                         let isPeak = true;
-                        for (let dy = -2; dy <= 2 && isPeak; dy += 2) {
-                            for (let dx = -2; dx <= 2; dx += 2) {
+                        for (let dy = -2; dy <= 2 && isPeak; dy++) {
+                            for (let dx = -2; dx <= 2; dx++) {
                                 if (dx === 0 && dy === 0) continue;
-                                if (getLum(x + dx, y + dy) > lum) isPeak = false;
+                                if (getLum(x + dx, y + dy) > lum) { isPeak = false; break; }
                             }
                         }
 
@@ -1247,6 +1198,7 @@
                             }
 
                             if (sumW > 0) {
+                                // Concentração do núcleo estelar (inverso do FWHM)
                                 const sharpness = lum / (1.0 + ringSum / 16.0);
                                 candidates.push({
                                     x: sumX / sumW,
@@ -1263,7 +1215,7 @@
             candidates.sort((a, b) => b.brightness - a.brightness);
             const selected = [];
             for (const star of candidates) {
-                const tooClose = selected.some(s => Math.hypot(s.x - star.x, s.y - star.y) < 25);
+                const tooClose = selected.some(s => Math.hypot(s.x - star.x, s.y - star.y) < 20);
                 if (!tooClose) {
                     selected.push(star);
                     if (selected.length >= maxStars) break;
@@ -1272,14 +1224,21 @@
             return selected;
         }
 
-        function computeSubPixelShiftAndSharpness(floatBuf, w, h, scale, skyBg, refStars) {
-            if (!refStars || refStars.length === 0) return { dx: 0, dy: 0, sharpness: 1, valid: true };
+        /**
+         * ============================================================================
+         * 3. REGISTRO AFIM ESTILO SIRIL (TRANSLAÇÃO + ROTAÇÃO DE CAMPO SUBPIXEL)
+         * Corrige tanto a deriva quanto a rotação de campo de telescópios Dobsonianos
+         * ============================================================================
+         */
+        function computeAffineRegistration(floatBuf, w, h, scale, skyBg, refStars) {
+            if (!refStars || refStars.length === 0) {
+                return { dx: 0, dy: 0, angleRad: 0, sharpness: 1, valid: true };
+            }
 
-            const searchRadius = 32;
+            const searchRadius = 64; // Raio amplo para não perder estrelas em nebulosas
             const bgLum = 0.299 * skyBg.r + 0.587 * skyBg.g + 0.114 * skyBg.b;
-            const shifts = [];
+            const matchedPairs = [];
             let totalSharpness = 0;
-            let validStars = 0;
 
             const getLum = (px, py) => {
                 const idx3 = (py * w + px) * 3;
@@ -1307,40 +1266,77 @@
                     }
                 }
 
-                if (bestScore > 18) {
+                if (bestScore > 12) {
                     let sumW = 0, sumX = 0, sumY = 0, ringSum = 0;
-                    for (let cy = -1; cy <= 1; cy++) {
-                        for (let cx = -1; cx <= 1; cx++) {
+                    for (let cy = -2; cy <= 2; cy++) {
+                        for (let cx = -2; cx <= 2; cx++) {
                             const cLum = Math.max(0, getLum(peakX + cx, peakY + cy));
                             const weight = cLum * cLum;
                             sumW += weight;
                             sumX += (peakX + cx) * weight;
                             sumY += (peakY + cy) * weight;
-                            if (cx !== 0 || cy !== 0) ringSum += cLum;
+                            if (Math.abs(cx) === 2 || Math.abs(cy) === 2) ringSum += cLum;
                         }
                     }
 
                     if (sumW > 0) {
-                        const subX = sumX / sumW;
-                        const subY = sumY / sumW;
-                        shifts.push({ dx: subX - ref.x, dy: subY - ref.y });
-                        totalSharpness += bestScore / (1.0 + ringSum / 8.0);
-                        validStars++;
+                        const curX = sumX / sumW;
+                        const curY = sumY / sumW;
+                        matchedPairs.push({
+                            rx: ref.x,
+                            ry: ref.y,
+                            cx: curX,
+                            cy: curY,
+                            dx: curX - ref.x,
+                            dy: curY - ref.y
+                        });
+                        totalSharpness += bestScore / (1.0 + ringSum / 16.0);
                     }
                 }
             }
 
-            if (shifts.length === 0) return { dx: 0, dy: 0, sharpness: 0, valid: false };
+            if (matchedPairs.length === 0) {
+                return { dx: 0, dy: 0, angleRad: 0, sharpness: 0, valid: false };
+            }
 
-            shifts.sort((a, b) => a.dx - b.dx);
-            const medDx = shifts[Math.floor(shifts.length / 2)].dx;
-            shifts.sort((a, b) => a.dy - b.dy);
-            const medDy = shifts[Math.floor(shifts.length / 2)].dy;
+            // Filtra outliers usando a mediana de deslocamento (RANSAC simplificado)
+            const sortedDx = [...matchedPairs].sort((a, b) => a.dx - b.dx);
+            const sortedDy = [...matchedPairs].sort((a, b) => a.dy - b.dy);
+            const medDx = sortedDx[Math.floor(sortedDx.length / 2)].dx;
+            const medDy = sortedDy[Math.floor(sortedDy.length / 2)].dy;
+
+            const inliers = matchedPairs.filter(p => Math.hypot(p.dx - medDx, p.dy - medDy) < 6.0);
+            const activePairs = inliers.length >= 2 ? inliers : matchedPairs;
+
+            // Calcula o centroide das estrelas de referência e das estrelas atuais
+            let meanRx = 0, meanRy = 0, meanCx = 0, meanCy = 0;
+            for (const p of activePairs) {
+                meanRx += p.rx; meanRy += p.ry;
+                meanCx += p.cx; meanCy += p.cy;
+            }
+            meanRx /= activePairs.length; meanRy /= activePairs.length;
+            meanCx /= activePairs.length; meanCy /= activePairs.length;
+
+            // Calcula o ângulo de rotação de campo θ por mínimos quadrados (Kabsch 2D)
+            let num = 0, den = 0;
+            for (const p of activePairs) {
+                const drx = p.rx - meanRx;
+                const dry = p.ry - meanRy;
+                const dcx = p.cx - meanCx;
+                const dcy = p.cy - meanCy;
+                num += drx * dcy - dry * dcx;
+                den += drx * dcx + dry * dcy;
+            }
+
+            let angleRad = (activePairs.length >= 3 && Math.abs(den) > 1e-4) ? Math.atan2(num, den) : 0;
+            // Limita rotação a ±15° por segurança
+            if (Math.abs(angleRad) > 0.26) angleRad = 0;
 
             return {
-                dx: medDx,
-                dy: medDy,
-                sharpness: totalSharpness / Math.max(1, validStars),
+                dx: meanCx - meanRx,
+                dy: meanCy - meanRy,
+                angleRad,
+                sharpness: totalSharpness / matchedPairs.length,
                 valid: true
             };
         }
@@ -1434,6 +1430,13 @@
             renderBufferToDisplay(state.masterDarkBuffer, state.integrationGain);
         }
 
+        /**
+         * ============================================================================
+         * 4. EMPILHAMENTO PONDERADO POR NITIDEZ (FWHM WEIGHTED STACKING)
+         * Cada frame recebe um peso proporcional à nitidez real (sharpRatio^2),
+         * garantindo que frames ultra-nítidos dominem e frames turvos não borrem!
+         * ============================================================================
+         */
         function commitIntegratedLightFrame() {
             const w = state.width;
             const h = state.height;
@@ -1443,61 +1446,76 @@
                 ? estimateSkyBackgroundFloat(state.subFrameBuffer, w, h, invSub)
                 : { r: 0, g: 0, b: 0 };
 
-            let dx = 0;
-            let dy = 0;
+            let dx = 0, dy = 0, angleRad = 0;
+            let frameWeight = 1.0;
 
             if (state.alignEnabled) {
                 if (state.lightFrameCount === 0) {
-                    state.refStars = detectBrightStarsFromFloat(state.subFrameBuffer, w, h, invSub, skyBg, 14);
+                    state.refStars = detectBrightStarsFromFloat(state.subFrameBuffer, w, h, invSub, skyBg, 22);
                     state.refSharpness = state.refStars.reduce((acc, s) => acc + s.sharpness, 0) / Math.max(1, state.refStars.length);
                     if (!state.selectedTarget) {
                         autoIdentifySkyObject();
                     }
                 } else if (state.refStars.length > 0) {
-                    const res = computeSubPixelShiftAndSharpness(state.subFrameBuffer, w, h, invSub, skyBg, state.refStars);
+                    const res = computeAffineRegistration(state.subFrameBuffer, w, h, invSub, skyBg, state.refStars);
                     dx = res.dx;
                     dy = res.dy;
+                    angleRad = res.angleRad;
 
-                    const jumpDist = Math.hypot(dx - state.lastShift.dx, dy - state.lastShift.dy);
-                    const isBlurred = state.qualityGateThreshold > 0 && state.refSharpness > 0 &&
-                                      res.sharpness < state.refSharpness * state.qualityGateThreshold;
-                    const isSuddenShake = jumpDist > 18;
+                    const jumpDist = Math.hypot(dx - state.lastTransform.dx, dy - state.lastTransform.dy);
+                    const sharpRatio = state.refSharpness > 0 ? (res.sharpness / state.refSharpness) : 1.0;
+                    const isBlurred = state.qualityGateThreshold > 0 && sharpRatio < state.qualityGateThreshold;
+                    const isSuddenShake = jumpDist > 28;
 
                     if (!res.valid || isBlurred || isSuddenShake) {
                         state.rejectedFrameCount++;
                         document.getElementById('rejectedCounter').textContent = `Desc: ${state.rejectedFrameCount}`;
-                        showToast(`Frame descartado por tremor (Salto ${jumpDist.toFixed(1)}px)`, 1800);
+                        showToast(`Frame descartado (Nitidez ${(sharpRatio * 100).toFixed(0)}%, Salto ${jumpDist.toFixed(1)}px)`, 1800);
                         return;
                     }
+
+                    // Peso quadrático da nitidez (estilo Siril Weighted Mean by FWHM)
+                    frameWeight = Math.min(3.0, Math.max(0.25, sharpRatio * sharpRatio));
                 }
             }
 
-            state.lastShift = { dx, dy };
+            state.lastTransform = { dx, dy, angleRad };
+            const angleDeg = (angleRad * 180) / Math.PI;
+            document.getElementById('badgeRegistration').textContent =
+                `REG: Δx ${dx.toFixed(1)} | Δy ${dy.toFixed(1)} | θ ${angleDeg.toFixed(2)}°`;
+
             const hasMasterDark = state.masterDarkBuffer !== null && state.darkFrameCount > 0;
-
-            const ix = Math.floor(dx);
-            const iy = Math.floor(dy);
-            const fx = dx - ix;
-            const fy = dy - iy;
-            const w00 = (1 - fx) * (1 - fy);
-            const w10 = fx * (1 - fy);
-            const w01 = (1 - fx) * fy;
-            const w11 = fx * fy;
-
             const bgSubR = skyBg.r * 0.85;
             const bgSubG = skyBg.g * 0.85;
             const bgSubB = skyBg.b * 0.85;
 
-            for (let y = 0; y < h - 1; y++) {
-                const sy = y + iy;
-                if (sy < 0 || sy >= h - 1) continue;
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const cosA = Math.cos(angleRad);
+            const sinA = Math.sin(angleRad);
 
+            // Remapeamento bilinear afim (rotação + translação subpixel)
+            for (let y = 0; y < h - 1; y++) {
+                const ry = y - cy;
                 for (let x = 0; x < w - 1; x++) {
-                    const sx = x + ix;
-                    if (sx < 0 || sx >= w - 1) continue;
+                    const rx = x - cx;
+
+                    const srcX = cx + (rx * cosA - ry * sinA) + dx;
+                    const srcY = cy + (rx * sinA + ry * cosA) + dy;
+
+                    const ix = Math.floor(srcX);
+                    const iy = Math.floor(srcY);
+                    if (ix < 0 || ix >= w - 1 || iy < 0 || iy >= h - 1) continue;
+
+                    const fx = srcX - ix;
+                    const fy = srcY - iy;
+                    const w00 = (1 - fx) * (1 - fy);
+                    const w10 = fx * (1 - fy);
+                    const w01 = (1 - fx) * fy;
+                    const w11 = fx * fy;
 
                     const dstIdx3 = (y * w + x) * 3;
-                    const p00 = (sy * w + sx) * 3;
+                    const p00 = (iy * w + ix) * 3;
                     const p10 = p00 + 3;
                     const p01 = p00 + w * 3;
                     const p11 = p01 + 3;
@@ -1512,9 +1530,9 @@
                         b -= state.masterDarkBuffer[dstIdx3 + 2];
                     }
 
-                    r = Math.max(0, r - bgSubR);
-                    g = Math.max(0, g - bgSubG);
-                    b = Math.max(0, b - bgSubB);
+                    r = Math.max(0, r - bgSubR) * frameWeight;
+                    g = Math.max(0, g - bgSubG) * frameWeight;
+                    b = Math.max(0, b - bgSubB) * frameWeight;
 
                     state.lightSumBuffer[dstIdx3] += r;
                     state.lightSumBuffer[dstIdx3 + 1] += g;
@@ -1523,9 +1541,9 @@
             }
 
             state.lightFrameCount++;
+            state.totalWeightSum += frameWeight;
             state.totalExposureSec += state.frameExposureSec;
 
-            // Atualiza a leitura do espectro dos gases da nebulosa a cada frame
             analyzeSpectralGases(state.lightSumBuffer, getCurrentLightMultiplier());
 
             triggerCapturePulse();
@@ -1538,11 +1556,9 @@
                 document.getElementById('exposureProgressBar').style.width = '100%';
                 document.getElementById('photonStatusText').textContent = `✅ FOTO PRONTA (${state.lightFrameCount} FRAMES)`;
 
-                const targetSpeech = state.selectedTarget
-                    ? `de ${state.selectedTarget.name}`
-                    : '';
+                const targetSpeech = state.selectedTarget ? `de ${state.selectedTarget.name}` : '';
                 speakNotification(
-                    `Foto concluída! Empilhamento ${targetSpeech} finalizado com ${state.lightFrameCount} frames. Imagem pronta para salvar em arquivo RAW.`
+                    `Empilhamento ${targetSpeech} finalizado com ${state.lightFrameCount} frames e deconvolução Wavelet aplicada.`
                 );
 
                 openResultModal();
@@ -1551,12 +1567,49 @@
 
         /**
          * ============================================================================
-         * 4. RENDERIZAÇÃO COM SEPARAÇÃO ESPECTRAL (GASES vs ESTRELAS) E NITIDEZ PROGRESSIVA
-         * Conforme os frames N aumentam, a SNR cresce em sqrt(N), habilitando
-         * desconvolução adaptativa (nitidez dos filamentos) e saturação espectral
-         * separada para gases (H-alfa, O-III, Reflexão) e núcleos estelares.
+         * 5. DECONVOLUÇÃO WAVELET MULTIESCALA (À TROUS) + CURVA MTF ESTILO SIRIL
+         * Separa 2 escalas espaciais:
+         *  - Escala 1 (raio 1px): micro-detalhes e núcleos estelares
+         *  - Escala 2 (raio 3px): filamentos e veios de poeira das nebulosas
+         * Conforme N aumenta, ambas as camadas de detalhes ganham destaque real!
          * ============================================================================
          */
+        function buildAtrousLayer(srcBuf, dstBuf, w, h, step) {
+            const rowStride = w * 3;
+            const stepX = step * 3;
+            const stepY = step * rowStride;
+
+            for (let y = 0; y < h; y++) {
+                const yUp = Math.max(0, y - step) * rowStride;
+                const yMid = y * rowStride;
+                const yDn = Math.min(h - 1, y + step) * rowStride;
+
+                for (let x = 0; x < w; x++) {
+                    const xLt = Math.max(0, x - step) * 3;
+                    const xMd = x * 3;
+                    const xRt = Math.min(w - 1, x + step) * 3;
+
+                    const dst = yMid + xMd;
+                    for (let c = 0; c < 3; c++) {
+                        dstBuf[dst + c] = (
+                            srcBuf[yMid + xMd + c] * 4 +
+                            srcBuf[yMid + xLt + c] * 2 + srcBuf[yMid + xRt + c] * 2 +
+                            srcBuf[yUp + xMd + c] * 2 + srcBuf[yDn + xMd + c] * 2 +
+                            srcBuf[yUp + xLt + c] + srcBuf[yUp + xRt + c] +
+                            srcBuf[yDn + xLt + c] + srcBuf[yDn + xRt + c]
+                        ) * 0.0625;
+                    }
+                }
+            }
+        }
+
+        // Função MTF oficial do Siril: MTF(x, m) = ((m - 1) * x) / (((2 * m - 1) * x) - m)
+        function sirilMTF(x, midtones) {
+            if (x <= 0) return 0;
+            if (x >= 1) return 1;
+            return ((midtones - 1.0) * x) / (((2.0 * midtones - 1.0) * x) - midtones);
+        }
+
         function renderBufferToDisplay(buffer, scaleDivisor) {
             if (!buffer) return;
 
@@ -1565,41 +1618,27 @@
             const totalPixels = w * h;
             const nFrames = Math.max(1, state.lightFrameCount);
 
-            // Ganho progressivo baseado na Relação Sinal-Ruído (sqrt(N))
-            const snrProgress = Math.min(1.0, Math.sqrt(nFrames - 1) / Math.sqrt(18));
-            const dynamicSharpGain = state.progressiveSharpness * (0.15 + 0.85 * snrProgress);
+            // Escala progressiva baseada na Relação Sinal-Ruído (sqrt(N))
+            const snrProgress = Math.min(1.0, Math.sqrt(nFrames - 1) / Math.sqrt(15));
+            const waveletGain1 = state.progressiveSharpness * (0.20 + 0.80 * snrProgress);
+            const waveletGain2 = state.progressiveSharpness * (0.25 + 1.15 * snrProgress);
             const dynamicGasBoost = 1.0 + (state.nebulaGasBoost - 1.0) * (0.45 + 0.55 * snrProgress);
 
-            const sharpPct = Math.round(dynamicSharpGain * 50);
-            document.getElementById('badgeSharpnessBoost').textContent = `NITIDEZ: +${sharpPct}% (N=${nFrames})`;
+            document.getElementById('badgeSharpnessBoost').textContent =
+                `WAVELET: L1 +${Math.round(waveletGain1 * 45)}% | L2 +${Math.round(waveletGain2 * 65)}%`;
 
-            // Passo 1: Cria mapa de baixa frequência (vizinhança local) para separar
-            // estruturas difusas (gases de nebulosa) de detalhes finos (estrelas e filamentos)
-            const smooth = state.smoothWorkBuffer;
-            const rowStride = w * 3;
-            for (let y = 1; y < h - 1; y++) {
-                for (let x = 1; x < w - 1; x++) {
-                    const idx = (y * w + x) * 3;
-                    for (let c = 0; c < 3; c++) {
-                        const p = idx + c;
-                        smooth[p] = (
-                            buffer[p] * 4 +
-                            buffer[p - 3] * 2 + buffer[p + 3] * 2 +
-                            buffer[p - rowStride] * 2 + buffer[p + rowStride] * 2 +
-                            buffer[p - rowStride - 3] + buffer[p - rowStride + 3] +
-                            buffer[p + rowStride - 3] + buffer[p + rowStride + 3]
-                        ) * 0.0625; // / 16
-                    }
-                }
-            }
+            // Constrói as 2 camadas Wavelet À Trous (passo 1px e passo 3px)
+            buildAtrousLayer(buffer, state.waveletFineBuffer, w, h, 1);
+            buildAtrousLayer(state.waveletFineBuffer, state.waveletMedBuffer, w, h, 3);
 
             const bp = state.blackPoint;
             const invRange = 1.0 / Math.max(0.01, 1.0 - bp);
             const tight = state.starTightening;
-            const stretch = state.stretchFactor;
             const starColorBoost = state.starColorBoost;
-            const useArcsinh = stretch > 1.0;
-            const arcsinhNorm = useArcsinh ? 1.0 / Math.asinh(stretch) : 1.0;
+
+            // Converte o controle stretch (1..20) no parâmetro Midtones (m) do Siril MTF
+            // Quanto menor o midtones m (ex: 0.08), mais forte o estiramento das nebulosas fracas
+            const midtonesM = Math.max(0.035, Math.min(0.5, 0.5 / Math.pow(state.stretchFactor, 0.65)));
 
             const blueAmt = state.skyBlueTint / 100.0;
             const skyFloorR = 0.004 * blueAmt;
@@ -1620,39 +1659,42 @@
             for (let i = 0, p = 0; i < totalPixels; i++, p += 4) {
                 const idx3 = i * 3;
 
-                let rawR = (buffer[idx3] * scaleDivisor) / 255.0;
-                let rawG = (buffer[idx3 + 1] * scaleDivisor) / 255.0;
-                let rawB = (buffer[idx3 + 2] * scaleDivisor) / 255.0;
+                const rawR = (buffer[idx3] * scaleDivisor) / 255.0;
+                const rawG = (buffer[idx3 + 1] * scaleDivisor) / 255.0;
+                const rawB = (buffer[idx3 + 2] * scaleDivisor) / 255.0;
 
-                const smR = (smooth[idx3] * scaleDivisor) / 255.0;
-                const smG = (smooth[idx3 + 1] * scaleDivisor) / 255.0;
-                const smB = (smooth[idx3 + 2] * scaleDivisor) / 255.0;
+                const l1R = (state.waveletFineBuffer[idx3] * scaleDivisor) / 255.0;
+                const l1G = (state.waveletFineBuffer[idx3 + 1] * scaleDivisor) / 255.0;
+                const l1B = (state.waveletFineBuffer[idx3 + 2] * scaleDivisor) / 255.0;
 
-                // Componente de alta frequência (bordas de estrelas e veios da nebulosa)
-                const detailR = rawR - smR;
-                const detailG = rawG - smG;
-                const detailB = rawB - smB;
-                const detailEnergy = Math.max(0, 0.299 * detailR + 0.587 * detailG + 0.114 * detailB);
+                const l2R = (state.waveletMedBuffer[idx3] * scaleDivisor) / 255.0;
+                const l2G = (state.waveletMedBuffer[idx3 + 1] * scaleDivisor) / 255.0;
+                const l2B = (state.waveletMedBuffer[idx3 + 2] * scaleDivisor) / 255.0;
 
-                // Aplica nitidez progressiva proporcional ao sinal acumulado (evita amplificar ruído escuro)
-                const signalMask = Math.min(1.0, Math.max(0.0, (0.299 * smR + 0.587 * smG + 0.114 * smB - bp) * 3.0));
-                const sharpFactor = dynamicSharpGain * 0.75 * signalMask;
+                // Camada Wavelet 1 (detalhes finos 1-2px) + Camada Wavelet 2 (filamentos da nebulosa 3-6px)
+                const w1R = rawR - l1R, w1G = rawG - l1G, w1B = rawB - l1B;
+                const w2R = l1R - l2R,  w2G = l1G - l2G,  w2B = l1B - l2B;
 
-                let r = rawR + detailR * sharpFactor;
-                let g = rawG + detailG * sharpFactor;
-                let b = rawB + detailB * sharpFactor;
+                const fineLum = Math.max(0, 0.299 * w1R + 0.587 * w1G + 0.114 * w1B);
+                const baseLum = 0.299 * l2R + 0.587 * l2G + 0.114 * l2B;
+
+                // Máscara de proteção de fundo (não amplifica ruído onde não há sinal de nebulosa/estrela)
+                const signalMask = Math.min(1.0, Math.max(0.0, (baseLum - bp * 0.7) * 4.5));
+
+                let r = rawR + (w1R * waveletGain1 * 0.7 + w2R * waveletGain2 * 1.15) * signalMask;
+                let g = rawG + (w1G * waveletGain1 * 0.7 + w2G * waveletGain2 * 1.15) * signalMask;
+                let b = rawB + (w1B * waveletGain1 * 0.7 + w2B * waveletGain2 * 1.15) * signalMask;
 
                 r = Math.max(0.0, (r - bp) * invRange);
                 g = Math.max(0.0, (g - bp) * invRange);
                 b = Math.max(0.0, (b - bp) * invRange);
 
-                // Classifica o pixel: Estrela (pico agudo) vs Gás de Nebulosa (brilho difuso suave)
-                const isStarLike = detailEnergy > 0.045 || Math.max(r, g, b) > 0.65;
+                const isStarLike = fineLum > 0.04 || Math.max(r, g, b) > 0.65;
 
-                // Salva a crominância original antes de qualquer saturação
+                // Salva proporção espectral original antes do MTF
                 const maxChan = Math.max(r, g, b);
                 let ratioR = 1.0, ratioG = 1.0, ratioB = 1.0;
-                if (maxChan > 0.015) {
+                if (maxChan > 0.012) {
                     ratioR = r / maxChan;
                     ratioG = g / maxChan;
                     ratioB = b / maxChan;
@@ -1662,18 +1704,18 @@
                 g = Math.min(1.0, g);
                 b = Math.min(1.0, b);
 
-                // Contração de halo aplicada apenas a estrelas para manter nebulosas suaves
                 if (tight > 1.0 && isStarLike) {
-                    const localTight = 1.0 + (tight - 1.0) * Math.min(1.0, detailEnergy * 10.0);
+                    const localTight = 1.0 + (tight - 1.0) * Math.min(1.0, fineLum * 10.0);
                     r = Math.pow(r, localTight);
                     g = Math.pow(g, localTight);
                     b = Math.pow(b, localTight);
                 }
 
-                if (useArcsinh) {
+                // Aplica o Midtones Transfer Function (MTF) do Siril preservando a relação cromática
+                if (midtonesM < 0.49) {
                     const lumIn = 0.299 * r + 0.587 * g + 0.114 * b;
                     if (lumIn > 0.0001) {
-                        const lumOut = Math.asinh(lumIn * stretch) * arcsinhNorm;
+                        const lumOut = sirilMTF(lumIn, midtonesM);
                         const gainFactor = lumOut / lumIn;
                         r *= gainFactor;
                         g *= gainFactor;
@@ -1681,8 +1723,8 @@
                     }
                 }
 
-                // Separação espectral: reforço independente para Gases (H-alfa/O-III) e Estrelas
-                if (maxChan > 0.015) {
+                // Separação espectral independente: Gases (H-alfa / O-III) vs Cores das Estrelas
+                if (maxChan > 0.012) {
                     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
                     const activeColorBoost = isStarLike ? starColorBoost : dynamicGasBoost;
 
@@ -1690,20 +1732,16 @@
                     g = lum + (g - lum) * activeColorBoost;
                     b = lum + (b - lum) * activeColorBoost;
 
-                    // Realce espectral sutil das bandas H-alfa (vermelho) e O-III (ciano) em regiões difusas
                     if (!isStarLike && dynamicGasBoost > 1.0) {
-                        const gasExcess = (dynamicGasBoost - 1.0) * 0.28;
-                        if (ratioR > ratioG * 1.15 && ratioR > ratioB * 1.15) {
-                            // Emissão H-alfa / S-II
+                        const gasExcess = (dynamicGasBoost - 1.0) * 0.30;
+                        if (ratioR > ratioG * 1.14 && ratioR > ratioB * 1.14) {
                             r *= (1.0 + gasExcess);
-                        } else if ((ratioG + ratioB) * 0.5 > ratioR * 1.12) {
-                            // Emissão O-III / Reflexão
-                            g *= (1.0 + gasExcess * 0.75);
+                        } else if ((ratioG + ratioB) * 0.5 > ratioR * 1.10) {
+                            g *= (1.0 + gasExcess * 0.78);
                             b *= (1.0 + gasExcess);
                         }
                     }
 
-                    // Proteção cromática contra núcleos estelares brancos estourados
                     const postMax = Math.max(r, g, b);
                     if (postMax > 1.0) {
                         r = Math.min(1.0, ratioR * 0.35 + (r / postMax) * 0.65);
@@ -1716,7 +1754,6 @@
                 g = Math.min(1.0, Math.max(0.0, g));
                 b = Math.min(1.0, Math.max(0.0, b));
 
-                // Céu Preto Azulado apenas nas sombras profundas
                 if (blueAmt > 0) {
                     const lumVal = 0.299 * r + 0.587 * g + 0.114 * b;
                     const shadowMask = Math.max(0.0, 1.0 - lumVal * 3.8);
@@ -1725,9 +1762,9 @@
                     b = Math.min(1.0, b + skyFloorB * shadowMask);
                 }
 
-                let finalR = Math.min(255, Math.max(0, (r * 255) | 0));
-                let finalG = Math.min(255, Math.max(0, (g * 255) | 0));
-                let finalB = Math.min(255, Math.max(0, (b * 255) | 0));
+                const finalR = Math.min(255, Math.max(0, (r * 255) | 0));
+                const finalG = Math.min(255, Math.max(0, (g * 255) | 0));
+                const finalB = Math.min(255, Math.max(0, (b * 255) | 0));
 
                 outData[p] = finalR;
                 outData[p + 1] = finalG;
@@ -1853,13 +1890,13 @@
 
         /**
          * ============================================================================
-         * 5. EXPORTAÇÃO RAW 16-BIT (FITS & TIFF) E PNG COM RECORTE CIRCULAR DA OCULAR
+         * 6. EXPORTAÇÃO FITS 16-BIT LINEAR (COMPATÍVEL DIRETO COM O SIRIL)
          * ============================================================================
          */
         function getLinearNormalizedBuffer() {
-            const n = Math.max(1, state.lightFrameCount);
+            const wSum = Math.max(0.001, state.totalWeightSum);
             const totalPixels = state.width * state.height;
-            let maxVal = 255.0 * n;
+            let maxVal = 255.0 * wSum;
             for (let i = 0; i < totalPixels * 3; i += 4) {
                 if (state.lightSumBuffer[i] > maxVal) maxVal = state.lightSumBuffer[i];
             }
@@ -1879,7 +1916,7 @@
 
         function exportRawFits() {
             if (state.lightFrameCount === 0) {
-                showToast('Capture pelo menos 1 frame antes de salvar o arquivo RAW.', 2500);
+                showToast('Capture pelo menos 1 frame antes de salvar o FITS.', 2500);
                 return;
             }
 
@@ -1944,15 +1981,15 @@
 
             const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
             const prefix = state.selectedTarget ? state.selectedTarget.code.replace(/\s+/g, '') : 'DeepSky';
-            const filename = `${prefix}_${state.lightFrameCount}x${state.frameExposureSec}s_RAW16bit_${timestamp}.fits`;
+            const filename = `${prefix}_${state.lightFrameCount}x${state.frameExposureSec}s_SirilLinear_${timestamp}.fits`;
 
             triggerBinaryDownload(new Blob([outBuffer], { type: 'application/fits' }), filename);
-            showToast(`RAW FITS 16-bit salvo: ${filename}`, 4000);
+            showToast(`FITS 16-bit salvo (pronto para Siril): ${filename}`, 4000);
         }
 
         function exportRawTiff16() {
             if (state.lightFrameCount === 0) {
-                showToast('Capture pelo menos 1 frame antes de salvar o arquivo RAW.', 2500);
+                showToast('Capture pelo menos 1 frame antes de salvar o TIFF.', 2500);
                 return;
             }
 
@@ -2001,7 +2038,6 @@
             writeTag(339, 3, 1, 1);
 
             dv.setUint32(pos, 0, true);
-
             dv.setUint16(bitsPerSampleOffset, 16, true);
             dv.setUint16(bitsPerSampleOffset + 2, 16, true);
             dv.setUint16(bitsPerSampleOffset + 4, 16, true);
@@ -2060,7 +2096,7 @@
 
                 const targetTitle = state.selectedTarget
                     ? `${state.selectedTarget.code} - ${state.selectedTarget.name} (${state.selectedTarget.constellation})`
-                    : 'Céu Profundo (Ocular 32mm)';
+                    : 'Céu Profundo (Siril-Live Wavelet)';
                 const dateStr = new Date().toLocaleDateString('pt-BR');
                 const statsStr = `${state.lightFrameCount}x${state.frameExposureSec}s (${state.totalExposureSec.toFixed(1)}s) • ${dateStr}`;
 
@@ -2167,8 +2203,8 @@
 
         function toggleStarAlignment() {
             state.alignEnabled = !state.alignEnabled;
-            const btnLabel = document.getElementById('alignBtnLabel');
-            btnLabel.textContent = state.alignEnabled ? '✦ Alinhar: ON' : '✦ Alinhar: OFF';
+            document.getElementById('alignBtnLabel').textContent =
+                state.alignEnabled ? '✦ Alinhar+Rot: ON' : '✦ Alinhar+Rot: OFF';
         }
 
         function resetStack() {
@@ -2181,6 +2217,7 @@
                     state.subFrameCount = 0;
                     state.lightSumBuffer.fill(0);
                     state.lightFrameCount = 0;
+                    state.totalWeightSum = 0;
                     state.rejectedFrameCount = 0;
                     state.totalExposureSec = 0;
                     state.refStars = [];
@@ -2188,7 +2225,8 @@
                     document.getElementById('rejectedCounter').textContent = 'Desc: 0';
                     document.getElementById('exposureProgressBar').style.width = '0%';
                     document.getElementById('badgeGasSpectrum').textContent = 'GÁS: AGUARDANDO';
-                    document.getElementById('badgeSharpnessBoost').textContent = 'NITIDEZ: 0%';
+                    document.getElementById('badgeSharpnessBoost').textContent = 'WAVELET: N=0';
+                    document.getElementById('badgeRegistration').textContent = 'REG: Δx 0.0 | Δy 0.0 | θ 0.00°';
                     updateTelemetryUI();
                     updateControlStates();
                     showToast('Sessão reiniciada.', 2000);
@@ -2209,7 +2247,7 @@
                 mainIcon.textContent = '❚❚';
                 mainBtn.classList.add('bg-[#FF2A2A]');
                 statusDot.classList.add('bg-[#FF2A2A]', 'recording-dot');
-                badgeMode.textContent = 'EMPILHANDO';
+                badgeMode.textContent = 'EMPILHANDO (AFIM)';
             } else if (state.mode === 'darks') {
                 mainText.textContent = 'Iniciar Sessão';
                 mainIcon.textContent = '●';
@@ -2285,6 +2323,18 @@
                 updateEstimate();
             };
 
+            document.getElementById('sliderProgSharp').oninput = (e) => {
+                state.progressiveSharpness = parseFloat(e.target.value);
+                document.getElementById('valProgSharp').textContent = `${state.progressiveSharpness.toFixed(2)}x`;
+                reRender();
+            };
+
+            document.getElementById('sliderStretch').oninput = (e) => {
+                state.stretchFactor = parseFloat(e.target.value);
+                document.getElementById('valStretch').textContent = `MTF ${state.stretchFactor.toFixed(1)}`;
+                reRender();
+            };
+
             document.getElementById('sliderNebulaGas').oninput = (e) => {
                 state.nebulaGasBoost = parseFloat(e.target.value);
                 document.getElementById('valNebulaGas').textContent = `${state.nebulaGasBoost.toFixed(2)}x`;
@@ -2294,19 +2344,6 @@
             document.getElementById('sliderStarColor').oninput = (e) => {
                 state.starColorBoost = parseFloat(e.target.value);
                 document.getElementById('valStarColor').textContent = `${state.starColorBoost.toFixed(2)}x`;
-                reRender();
-            };
-
-            document.getElementById('sliderProgSharp').oninput = (e) => {
-                state.progressiveSharpness = parseFloat(e.target.value);
-                document.getElementById('valProgSharp').textContent =
-                    state.progressiveSharpness > 0 ? `Auto (${state.progressiveSharpness.toFixed(1)}x)` : 'OFF';
-                reRender();
-            };
-
-            document.getElementById('sliderSkyBlue').oninput = (e) => {
-                state.skyBlueTint = parseInt(e.target.value);
-                document.getElementById('valSkyBlue').textContent = `${state.skyBlueTint}%`;
                 reRender();
             };
 
@@ -2322,9 +2359,9 @@
                 reRender();
             };
 
-            document.getElementById('sliderStretch').oninput = (e) => {
-                state.stretchFactor = parseFloat(e.target.value);
-                document.getElementById('valStretch').textContent = `${state.stretchFactor.toFixed(1)}x`;
+            document.getElementById('sliderSkyBlue').oninput = (e) => {
+                state.skyBlueTint = parseInt(e.target.value);
+                document.getElementById('valSkyBlue').textContent = `${state.skyBlueTint}%`;
                 reRender();
             };
 
