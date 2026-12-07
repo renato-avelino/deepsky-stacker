@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Deep Sky Live Stacker Pro — Motor Siril MTF/Wavelet</title>
+    <title>Deep Sky Live Stacker Pro — Controle Nativo & Motor Siril</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <style>
@@ -49,11 +49,15 @@
             border: 1px solid #4a0000;
         }
 
+        input[type="range"]:disabled {
+            opacity: 0.35;
+        }
+
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 22px;
-            height: 22px;
+            width: 20px;
+            height: 20px;
             border-radius: 50%;
             background: var(--bright-red);
             border: 2px solid #000000;
@@ -119,7 +123,7 @@
         <div class="flex flex-col">
             <div class="flex items-center gap-1.5">
                 <span id="statusIndicator" class="w-2.5 h-2.5 rounded-full bg-[#4a0000]"></span>
-                <h1 class="text-xs sm:text-sm font-bold tracking-wider uppercase text-[#FF2A2A]">Siril-Live Engine</h1>
+                <h1 class="text-xs sm:text-sm font-bold tracking-wider uppercase text-[#FF2A2A]">Siril-Live Native</h1>
                 <button onclick="openCatalogModal()" class="px-2 py-0.5 rounded-md bg-[#240000] border border-[#8B0000] text-[10px] font-mono-astro font-bold text-[#FF2A2A] active:scale-95">
                     🔭 <span id="activeTargetCode">Auto-ID</span>
                 </button>
@@ -181,10 +185,10 @@
             <button onclick="hideToast()" class="text-[#FF2A2A] font-bold px-1.5">✕</button>
         </div>
 
-        <!-- Telemetria de Registro e Wavelets (estilo Siril Console) -->
+        <!-- Telemetria Nativa e de Registro -->
         <div class="absolute bottom-2 left-2 flex flex-col gap-1 pointer-events-none z-20">
-            <span id="badgeMode" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-black/85 border border-[#4a0000] text-[#FF2A2A]">
-                LIVE VIEW
+            <span id="badgeHardwareState" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-[#1a0800]/90 border border-[#b45309] text-[#fcd34d]">
+                SENSOR: LENDO CAPABILITIES...
             </span>
             <span id="badgeRegistration" class="px-2 py-0.5 rounded-md text-[9px] font-mono-astro uppercase bg-[#051a0c]/90 border border-[#15803d] text-[#86efac]">
                 REG: Δx 0.0 | Δy 0.0 | θ 0.00°
@@ -226,11 +230,11 @@
                 2. Siril MTF & Wavelets
             </button>
             <button id="tabBtnCamera" onclick="switchTab('camera')" class="py-2.5 text-center border-b-2 border-transparent text-[#7a1c1c]">
-                3. Hardware Celular
+                3. Sensor Nativo 📱
             </button>
         </div>
 
-        <div class="p-3 h-36 overflow-y-auto no-scrollbar">
+        <div class="p-3 h-40 overflow-y-auto no-scrollbar">
             <!-- ABA 1 -->
             <div id="tabCapture" class="space-y-2.5">
                 <div class="grid grid-cols-2 gap-2">
@@ -274,7 +278,7 @@
                 </div>
             </div>
 
-            <!-- ABA 2: SIRIL MTF AUTOSTRETCH + DECONVOLUÇÃO WAVELET MULTIESCALA -->
+            <!-- ABA 2: SIRIL MTF AUTOSTRETCH + WAVELETS -->
             <div id="tabStretch" class="hidden space-y-2">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -287,7 +291,7 @@
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
                             <span>Curva MTF (Siril)</span>
-                            <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">Auto</span>
+                            <span id="valStretch" class="font-mono-astro text-[#FF2A2A]">MTF 6.5</span>
                         </div>
                         <input type="range" id="sliderStretch" min="1" max="20" step="0.5" value="6.5">
                     </div>
@@ -349,16 +353,70 @@
                 </div>
             </div>
 
-            <!-- ABA 3 -->
-            <div id="tabCamera" class="hidden space-y-2">
+            <!-- ABA 3: CONTROLES NATIVOS DO HARDWARE DO CELULAR -->
+            <div id="tabCamera" class="hidden space-y-2.5">
+                <div class="flex items-center justify-between gap-2 bg-[#120000] border border-[#4a0000] rounded-lg px-2 py-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-bold uppercase text-[#fcd34d]">Lente:</span>
+                        <select id="selectCameraDevice" class="max-w-[155px]"></select>
+                    </div>
+                    <button onclick="forceApplyNativeHardware()" class="px-2 py-1 rounded bg-[#240000] border border-[#FF2A2A] text-[10px] font-bold text-[#FF2A2A] active:scale-95">
+                        ⚡ Travar Manual
+                    </button>
+                </div>
+
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Zoom Ocular (Campo)</span>
+                            <span>Obturador Nativo</span>
+                            <span id="valShutter" class="font-mono-astro text-[#fcd34d]">Auto</span>
+                        </div>
+                        <input type="range" id="sliderShutter" disabled>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span>ISO Nativo Sensor</span>
+                            <span id="valIso" class="font-mono-astro text-[#fcd34d]">Auto</span>
+                        </div>
+                        <input type="range" id="sliderIso" disabled>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span>Foco Manual (∞)</span>
+                            <span id="valFocus" class="font-mono-astro text-[#fcd34d]">Auto</span>
+                        </div>
+                        <input type="range" id="sliderFocus" disabled>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span>Compensação EV</span>
+                            <span id="valEv" class="font-mono-astro text-[#fcd34d]">0.0 EV</span>
+                        </div>
+                        <input type="range" id="sliderEv" disabled>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span>Balanço Branco (K)</span>
+                            <span id="valKelvin" class="font-mono-astro text-[#6ba3ff]">4800K</span>
+                        </div>
+                        <input type="range" id="sliderKelvin" disabled>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span>Zoom Ocular / Óptico</span>
                             <span id="valOcularZoom" class="font-mono-astro text-[#FF2A2A]">1.0x</span>
                         </div>
-                        <input type="range" id="sliderOcularZoom" min="1.0" max="3.0" step="0.1" value="1.0">
+                        <input type="range" id="sliderOcularZoom" min="1.0" max="4.0" step="0.1" value="1.0">
                     </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
                     <div>
                         <div class="flex justify-between text-[11px] mb-0.5">
                             <span>Filtro Seeing/FWHM</span>
@@ -366,26 +424,13 @@
                         </div>
                         <input type="range" id="sliderQualityGate" min="0" max="95" step="5" value="65">
                     </div>
+                    <div class="flex items-center justify-end">
+                        <span id="nativeResLabel" class="font-mono-astro text-[10px] text-[#86efac]">Res: --</span>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>Foco Hardware (∞)</span>
-                            <span id="valFocus" class="font-mono-astro text-[#FF2A2A]">∞</span>
-                        </div>
-                        <input type="range" id="sliderFocus" disabled>
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-[11px] mb-0.5">
-                            <span>ISO Hardware</span>
-                            <span id="valIso" class="font-mono-astro text-[#FF2A2A]">Auto</span>
-                        </div>
-                        <input type="range" id="sliderIso" disabled>
-                    </div>
-                </div>
                 <p id="cameraCapNote" class="text-[9px] text-[#6ba3ff] leading-tight">
-                    Verificando sensores do celular...
+                    Inspecionando driver nativo da câmera...
                 </p>
             </div>
         </div>
@@ -507,7 +552,7 @@
                 constellation: 'Órion',
                 mag: '4.0',
                 months: [10, 11, 12, 1, 2, 3],
-                tip32mm: 'Wavelet 1.45x + MTF 7.5: revela as asas de H-alfa, o núcleo O-III e os veios escuros da Boca do Peixe conforme os frames acumulam.',
+                tip32mm: 'Wavelet 1.45x + MTF 7.5: revela as asas de H-alfa, o núcleo O-III e os veios escuros da Boca do Peixe.',
                 preset: { expSec: 3, frames: 20, black: 0.05, skyBlue: 25, tight: 1.25, stretch: 7.5, starColor: 1.50, gasBoost: 1.70, progSharp: 1.45, gain: 2.5, spikes: 35 }
             },
             {
@@ -606,6 +651,8 @@
             stream: null,
             videoTrack: null,
             wakeLock: null,
+            nativeCaps: {},
+            nativeZoomSupported: false,
 
             width: 0,
             height: 0,
@@ -617,11 +664,11 @@
 
             subFrameBuffer: null,
             subFrameCount: 0,
-            lightSumBuffer: null,     // Acumulador ponderado por nitidez (FWHM weight)
-            totalWeightSum: 0,        // Soma total dos pesos de qualidade dos frames
+            lightSumBuffer: null,
+            totalWeightSum: 0,
             previewBuffer: null,
-            waveletFineBuffer: null,  // Escala Wavelet 1 (detalhes finos 1-2px)
-            waveletMedBuffer: null,   // Escala Wavelet 2 (estruturas médias 3-6px)
+            waveletFineBuffer: null,
+            waveletMedBuffer: null,
             lightFrameCount: 0,
             rejectedFrameCount: 0,
             totalExposureSec: 0,
@@ -656,7 +703,301 @@
 
         /**
          * ============================================================================
-         * 1. ANÁLISE ESPECTRAL DOS GASES & AUTO-IDENTIFICAÇÃO
+         * MÓDULO NATIVO DE HARDWARE DO CELULAR (MediaStreamTrack Capabilities)
+         * ============================================================================
+         */
+        async function enumerateCameras() {
+            const select = document.getElementById('selectCameraDevice');
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoInputs = devices.filter(d => d.kind === 'videoinput');
+                select.innerHTML = videoInputs.map((d, idx) => {
+                    const label = d.label || `Câmera ${idx + 1}`;
+                    return `<option value="${d.deviceId}">${label}</option>`;
+                }).join('');
+
+                // Prioriza câmera traseira principal
+                const backCam = videoInputs.find(d => /back|rear|traseira|environment|0/i.test(d.label)) || videoInputs[videoInputs.length - 1];
+                if (backCam) select.value = backCam.deviceId;
+
+                select.onchange = () => {
+                    initCamera(select.value);
+                };
+            } catch (e) {}
+        }
+
+        async function initCamera(preferredDeviceId = null) {
+            try {
+                if (state.stream) {
+                    state.stream.getTracks().forEach(t => t.stop());
+                }
+
+                // Solicita resolução nativa máxima do sensor traseiro (sem downsample 720p)
+                const videoConstraints = {
+                    width: { ideal: 2160, max: 4096 },
+                    height: { ideal: 2160, max: 4096 },
+                    frameRate: { ideal: 30, min: 1 }
+                };
+
+                if (preferredDeviceId) {
+                    videoConstraints.deviceId = { exact: preferredDeviceId };
+                } else {
+                    videoConstraints.facingMode = { ideal: 'environment' };
+                }
+
+                state.stream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: videoConstraints
+                });
+
+                video.srcObject = state.stream;
+                await new Promise((resolve) => {
+                    video.onloadedmetadata = () => video.play().then(resolve).catch(resolve);
+                });
+
+                state.videoTrack = state.stream.getVideoTracks()[0];
+                await enumerateCameras();
+                if (state.videoTrack && state.videoTrack.getSettings().deviceId) {
+                    document.getElementById('selectCameraDevice').value = state.videoTrack.getSettings().deviceId;
+                }
+
+                setupDimensions();
+                await setupNativeCameraControls();
+                requestWakeLock();
+                if (!state.rafLoopId) startMainLoop();
+            } catch (err) {
+                showToast('Erro ao acessar câmera nativa. Verifique permissão HTTPS.', 0);
+            }
+        }
+
+        function formatExposureLabel(rawVal) {
+            // Na especificação W3C Image Capture, exposureTime costuma vir em múltiplos de 100µs (0.1ms) ou ms
+            const ms = rawVal > 100 ? rawVal / 10.0 : rawVal;
+            if (ms >= 1000) return `${(ms / 1000).toFixed(2)}s`;
+            if (ms >= 10) return `${Math.round(ms)}ms`;
+            const denom = Math.max(1, Math.round(1000 / Math.max(0.1, ms)));
+            return `1/${denom}s`;
+        }
+
+        async function setupNativeCameraControls() {
+            const note = document.getElementById('cameraCapNote');
+            const badgeHw = document.getElementById('badgeHardwareState');
+            const activeControls = [];
+
+            if (!state.videoTrack || typeof state.videoTrack.getCapabilities !== 'function') {
+                note.textContent = 'Driver nativo indisponível neste navegador.';
+                badgeHw.textContent = 'SENSOR: MODO PADRÃO';
+                return;
+            }
+
+            const caps = state.videoTrack.getCapabilities();
+            const settings = state.videoTrack.getSettings ? state.videoTrack.getSettings() : {};
+            state.nativeCaps = caps;
+
+            const advancedInit = {};
+
+            // 1. OBTURADOR NATIVO (exposureTime)
+            const sliderShutter = document.getElementById('sliderShutter');
+            const valShutter = document.getElementById('valShutter');
+            if (caps.exposureTime && typeof caps.exposureTime.max === 'number') {
+                activeControls.push('Obturador');
+                sliderShutter.disabled = false;
+                sliderShutter.min = caps.exposureTime.min;
+                sliderShutter.max = caps.exposureTime.max;
+                sliderShutter.step = caps.exposureTime.step || 1;
+                const targetShutter = caps.exposureTime.max;
+                sliderShutter.value = targetShutter;
+                valShutter.textContent = formatExposureLabel(targetShutter);
+
+                advancedInit.exposureMode = 'manual';
+                advancedInit.exposureTime = targetShutter;
+
+                sliderShutter.oninput = async () => {
+                    const v = parseFloat(sliderShutter.value);
+                    valShutter.textContent = formatExposureLabel(v);
+                    await applyNativeConstraint({ exposureMode: 'manual', exposureTime: v });
+                };
+            } else {
+                valShutter.textContent = 'Bloq. OS';
+            }
+
+            // 2. ISO NATIVO DO SENSOR (iso)
+            const sliderIso = document.getElementById('sliderIso');
+            const valIso = document.getElementById('valIso');
+            if (caps.iso && typeof caps.iso.max === 'number') {
+                activeControls.push(`ISO ${caps.iso.min}-${caps.iso.max}`);
+                sliderIso.disabled = false;
+                sliderIso.min = caps.iso.min;
+                sliderIso.max = caps.iso.max;
+                sliderIso.step = caps.iso.step || 50;
+                const initIso = Math.min(caps.iso.max, Math.max(caps.iso.min, 1600));
+                sliderIso.value = initIso;
+                valIso.textContent = `ISO ${initIso}`;
+
+                advancedInit.iso = initIso;
+
+                sliderIso.oninput = async () => {
+                    const v = parseInt(sliderIso.value);
+                    valIso.textContent = `ISO ${v}`;
+                    await applyNativeConstraint({ iso: v });
+                };
+            } else {
+                valIso.textContent = 'Bloq. OS';
+            }
+
+            // 3. FOCO MANUAL NATIVO EM INFINITO (focusDistance)
+            const sliderFocus = document.getElementById('sliderFocus');
+            const valFocus = document.getElementById('valFocus');
+            if (caps.focusDistance && typeof caps.focusDistance.max === 'number') {
+                activeControls.push('Foco Manual');
+                sliderFocus.disabled = false;
+                sliderFocus.min = caps.focusDistance.min;
+                sliderFocus.max = caps.focusDistance.max;
+                sliderFocus.step = caps.focusDistance.step || 0.01;
+                // Nota: no Android Camera2, 0.0 = Infinito (dioptrias) ou max dependendo do HAL
+                const infinityVal = caps.focusDistance.min === 0 ? 0 : caps.focusDistance.max;
+                sliderFocus.value = infinityVal;
+                valFocus.textContent = '∞ Infinito';
+
+                advancedInit.focusMode = 'manual';
+                advancedInit.focusDistance = infinityVal;
+
+                sliderFocus.oninput = async () => {
+                    const v = parseFloat(sliderFocus.value);
+                    const isInf = (caps.focusDistance.min === 0 && v <= 0.05) || (caps.focusDistance.min > 0 && v >= caps.focusDistance.max * 0.95);
+                    valFocus.textContent = isInf ? '∞ Infinito' : `${v.toFixed(2)}`;
+                    await applyNativeConstraint({ focusMode: 'manual', focusDistance: v });
+                };
+            } else {
+                valFocus.textContent = 'Auto OS';
+            }
+
+            // 4. COMPENSAÇÃO DE EXPOSIÇÃO NATIVA (exposureCompensation)
+            const sliderEv = document.getElementById('sliderEv');
+            const valEv = document.getElementById('valEv');
+            if (caps.exposureCompensation && typeof caps.exposureCompensation.max === 'number') {
+                activeControls.push('EV');
+                sliderEv.disabled = false;
+                sliderEv.min = caps.exposureCompensation.min;
+                sliderEv.max = caps.exposureCompensation.max;
+                sliderEv.step = caps.exposureCompensation.step || 0.33;
+                const maxEv = Math.min(caps.exposureCompensation.max, 2.0);
+                sliderEv.value = maxEv;
+                valEv.textContent = `${maxEv >= 0 ? '+' : ''}${maxEv.toFixed(1)} EV`;
+
+                advancedInit.exposureCompensation = maxEv;
+
+                sliderEv.oninput = async () => {
+                    const v = parseFloat(sliderEv.value);
+                    valEv.textContent = `${v >= 0 ? '+' : ''}${v.toFixed(1)} EV`;
+                    await applyNativeConstraint({ exposureCompensation: v });
+                };
+            }
+
+            // 5. TEMPERATURA DE COR NATIVA EM KELVIN (colorTemperature)
+            const sliderKelvin = document.getElementById('sliderKelvin');
+            const valKelvin = document.getElementById('valKelvin');
+            if (caps.colorTemperature && typeof caps.colorTemperature.max === 'number') {
+                activeControls.push('Kelvin');
+                sliderKelvin.disabled = false;
+                sliderKelvin.min = caps.colorTemperature.min;
+                sliderKelvin.max = caps.colorTemperature.max;
+                sliderKelvin.step = caps.colorTemperature.step || 100;
+                const initK = Math.min(caps.colorTemperature.max, Math.max(caps.colorTemperature.min, 4800));
+                sliderKelvin.value = initK;
+                valKelvin.textContent = `${initK}K`;
+
+                advancedInit.whiteBalanceMode = 'manual';
+                advancedInit.colorTemperature = initK;
+
+                sliderKelvin.oninput = async () => {
+                    const v = parseInt(sliderKelvin.value);
+                    valKelvin.textContent = `${v}K`;
+                    await applyNativeConstraint({ whiteBalanceMode: 'manual', colorTemperature: v });
+                };
+            }
+
+            // 6. ZOOM ÓPTICO NATIVO DO SENSOR (zoom)
+            if (caps.zoom && typeof caps.zoom.max === 'number') {
+                state.nativeZoomSupported = true;
+                const sliderZoom = document.getElementById('sliderOcularZoom');
+                sliderZoom.min = caps.zoom.min;
+                sliderZoom.max = Math.min(6.0, caps.zoom.max);
+                sliderZoom.step = caps.zoom.step || 0.1;
+                sliderZoom.value = caps.zoom.min;
+                document.getElementById('valOcularZoom').textContent = `${caps.zoom.min.toFixed(1)}x`;
+                activeControls.push('Zoom Nativo');
+            }
+
+            // 7. DESLIGA REDUÇÃO DE RUÍDO DO TELEFONE QUE BORRA ESTRELAS
+            if (caps.noiseReductionMode) {
+                advancedInit.noiseReductionMode = 'off';
+            }
+
+            await applyNativeConstraint(advancedInit);
+
+            const realW = settings.width || video.videoWidth;
+            const realH = settings.height || video.videoHeight;
+            document.getElementById('nativeResLabel').textContent = `Res: ${realW}×${realH}`;
+
+            badgeHw.textContent = activeControls.length > 0
+                ? `NATIVO: ${activeControls.slice(0, 3).join(' • ')} (${realW}×${realH})`
+                : `SENSOR: ${realW}×${realH} (AUTO OS)`;
+
+            note.textContent = activeControls.length > 0
+                ? `Controles nativos desbloqueados: ${activeControls.join(', ')}.`
+                : 'Este navegador/aparelho bloqueia parâmetros manuais na Web API; use o modo Pro nativo se precisar de exposições longas.';
+        }
+
+        async function applyNativeConstraint(constraintObj) {
+            if (!state.videoTrack) return;
+            try {
+                await state.videoTrack.applyConstraints({
+                    advanced: [constraintObj]
+                });
+            } catch (e) {
+                // Tenta aplicar individualmente caso alguma chave não seja aceita em lote
+                for (const [k, v] of Object.entries(constraintObj)) {
+                    try {
+                        await state.videoTrack.applyConstraints({ advanced: [{ [k]: v }] });
+                    } catch (err) {}
+                }
+            }
+        }
+
+        async function forceApplyNativeHardware() {
+            const payload = {};
+            const caps = state.nativeCaps;
+            if (caps.exposureTime) {
+                payload.exposureMode = 'manual';
+                payload.exposureTime = parseFloat(document.getElementById('sliderShutter').value);
+            }
+            if (caps.iso) {
+                payload.iso = parseInt(document.getElementById('sliderIso').value);
+            }
+            if (caps.focusDistance) {
+                payload.focusMode = 'manual';
+                payload.focusDistance = parseFloat(document.getElementById('sliderFocus').value);
+            }
+            if (caps.exposureCompensation) {
+                payload.exposureCompensation = parseFloat(document.getElementById('sliderEv').value);
+            }
+            if (caps.colorTemperature) {
+                payload.whiteBalanceMode = 'manual';
+                payload.colorTemperature = parseInt(document.getElementById('sliderKelvin').value);
+            }
+            if (caps.noiseReductionMode) {
+                payload.noiseReductionMode = 'off';
+            }
+
+            await applyNativeConstraint(payload);
+            showToast('Configurações nativas do sensor reaplicadas e travadas!', 2500);
+        }
+
+        /**
+         * ============================================================================
+         * ANÁLISE ESPECTRAL DOS GASES & AUTO-IDENTIFICAÇÃO
          * ============================================================================
          */
         function analyzeSpectralGases(buf, scale) {
@@ -752,7 +1093,7 @@
             if (seasonalMatch) {
                 selectCatalogObject(seasonalMatch.code, true);
                 showToast(`Identificado: ${seasonalMatch.code} (${seasonalMatch.name}) — ${reason}.`, 5000);
-                speakNotification(`Objeto identificado: ${seasonalMatch.name}. Curva MTF e Wavelets calibrados.`);
+                speakNotification(`Objeto identificado: ${seasonalMatch.name}.`);
             }
         }
 
@@ -980,40 +1321,11 @@
             showToast('Tela mantida ativa.', 2000);
         });
 
-        async function initCamera() {
-            try {
-                const constraints = {
-                    audio: false,
-                    video: {
-                        facingMode: { ideal: 'environment' },
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    }
-                };
-
-                state.stream = await navigator.mediaDevices.getUserMedia(constraints);
-                video.srcObject = state.stream;
-
-                await new Promise((resolve) => {
-                    video.onloadedmetadata = () => {
-                        video.play().then(resolve).catch(resolve);
-                    };
-                });
-
-                state.videoTrack = state.stream.getVideoTracks()[0];
-                setupDimensions();
-                setupCameraControls();
-                requestWakeLock();
-                startMainLoop();
-            } catch (err) {
-                showToast('Erro ao acessar câmera. Verifique permissão HTTPS.', 0);
-            }
-        }
-
         function setupDimensions() {
             const vw = video.videoWidth || 1280;
             const vh = video.videoHeight || 720;
-            const side = Math.min(vw, vh);
+            // Limita lado máximo a 1440px para manter fluidez em tempo real no celular sem perda de detalhes
+            const side = Math.min(1440, Math.min(vw, vh));
 
             state.width = side;
             state.height = side;
@@ -1041,84 +1353,12 @@
             updateTelemetryUI();
         }
 
-        function setupCameraControls() {
-            const note = document.getElementById('cameraCapNote');
-            const activeFeatures = [];
-
-            if (!state.videoTrack || typeof state.videoTrack.getCapabilities !== 'function') {
-                note.textContent = 'Motor Siril MTF + Deconvolução Wavelet ativo.';
-                return;
-            }
-
-            const caps = state.videoTrack.getCapabilities();
-            const autoBoost = [];
-
-            if (caps.exposureTime) {
-                activeFeatures.push('Obturador');
-                autoBoost.push({ exposureMode: 'manual', exposureTime: caps.exposureTime.max * 0.95 });
-            }
-
-            const sliderIso = document.getElementById('sliderIso');
-            const valIso = document.getElementById('valIso');
-            if (caps.iso) {
-                activeFeatures.push('ISO');
-                sliderIso.disabled = false;
-                sliderIso.min = caps.iso.min;
-                sliderIso.max = caps.iso.max;
-                sliderIso.step = caps.iso.step || 50;
-                const initIso = Math.min(caps.iso.max, 1600);
-                sliderIso.value = initIso;
-                valIso.textContent = `ISO ${initIso}`;
-                autoBoost.push({ iso: initIso });
-
-                sliderIso.oninput = async () => {
-                    const val = parseInt(sliderIso.value);
-                    valIso.textContent = `ISO ${val}`;
-                    try { await state.videoTrack.applyConstraints({ advanced: [{ iso: val }] }); } catch (e) {}
-                };
-            }
-
-            const sliderFocus = document.getElementById('sliderFocus');
-            const valFocus = document.getElementById('valFocus');
-            if (caps.focusDistance) {
-                activeFeatures.push('Foco ∞');
-                sliderFocus.disabled = false;
-                sliderFocus.min = caps.focusDistance.min;
-                sliderFocus.max = caps.focusDistance.max;
-                sliderFocus.step = caps.focusDistance.step || 0.01;
-                sliderFocus.value = caps.focusDistance.max;
-                autoBoost.push({ focusMode: 'manual', focusDistance: caps.focusDistance.max });
-
-                sliderFocus.oninput = async () => {
-                    const val = parseFloat(sliderFocus.value);
-                    valFocus.textContent = val >= caps.focusDistance.max * 0.95 ? '∞ Infinito' : val.toFixed(2);
-                    try {
-                        await state.videoTrack.applyConstraints({
-                            advanced: [{ focusMode: 'manual', focusDistance: val }]
-                        });
-                    } catch (e) {}
-                };
-            }
-
-            // Desliga redução de ruído agressiva se o driver suportar
-            if (caps.noiseReductionMode) {
-                autoBoost.push({ noiseReductionMode: 'off' });
-            }
-
-            if (autoBoost.length > 0) {
-                state.videoTrack.applyConstraints({ advanced: autoBoost }).catch(() => {});
-            }
-
-            note.textContent = activeFeatures.length > 0
-                ? `Hardware ativo: ${activeFeatures.join(' • ')} | Alinhamento Afim + Wavelets`
-                : 'Alinhamento Afim Subpixel + Deconvolução Wavelet Multiescala';
-        }
-
         function drawVideoCenteredWithOcularZoom() {
             const vw = video.videoWidth || 1280;
             const vh = video.videoHeight || 720;
             const baseSide = Math.min(vw, vh);
-            const cropSide = baseSide / state.ocularZoom;
+            const zoomFactor = state.nativeZoomSupported ? 1.0 : state.ocularZoom;
+            const cropSide = baseSide / zoomFactor;
             const sx = (vw - cropSide) / 2;
             const sy = (vh - cropSide) / 2;
             captureCtx.drawImage(video, sx, sy, cropSide, cropSide, 0, 0, state.width, state.height);
@@ -1155,12 +1395,6 @@
             return { r: findPct(histR), g: findPct(histG), b: findPct(histB) };
         }
 
-        /**
-         * ============================================================================
-         * 2. DETECÇÃO DE ESTRELAS E MEDIÇÃO DE NITIDEZ (FWHM / SHARPNESS SCORE)
-         * Limiar sensível (lum > 14) para capturar estrelas de campo mesmo em nebulosas
-         * ============================================================================
-         */
         function detectBrightStarsFromFloat(floatBuf, w, h, scale, skyBg, maxStars = 22) {
             const candidates = [];
             const margin = Math.floor(Math.min(w, h) * 0.12);
@@ -1198,7 +1432,6 @@
                             }
 
                             if (sumW > 0) {
-                                // Concentração do núcleo estelar (inverso do FWHM)
                                 const sharpness = lum / (1.0 + ringSum / 16.0);
                                 candidates.push({
                                     x: sumX / sumW,
@@ -1224,18 +1457,12 @@
             return selected;
         }
 
-        /**
-         * ============================================================================
-         * 3. REGISTRO AFIM ESTILO SIRIL (TRANSLAÇÃO + ROTAÇÃO DE CAMPO SUBPIXEL)
-         * Corrige tanto a deriva quanto a rotação de campo de telescópios Dobsonianos
-         * ============================================================================
-         */
         function computeAffineRegistration(floatBuf, w, h, scale, skyBg, refStars) {
             if (!refStars || refStars.length === 0) {
                 return { dx: 0, dy: 0, angleRad: 0, sharpness: 1, valid: true };
             }
 
-            const searchRadius = 64; // Raio amplo para não perder estrelas em nebulosas
+            const searchRadius = 64;
             const bgLum = 0.299 * skyBg.r + 0.587 * skyBg.g + 0.114 * skyBg.b;
             const matchedPairs = [];
             let totalSharpness = 0;
@@ -1299,7 +1526,6 @@
                 return { dx: 0, dy: 0, angleRad: 0, sharpness: 0, valid: false };
             }
 
-            // Filtra outliers usando a mediana de deslocamento (RANSAC simplificado)
             const sortedDx = [...matchedPairs].sort((a, b) => a.dx - b.dx);
             const sortedDy = [...matchedPairs].sort((a, b) => a.dy - b.dy);
             const medDx = sortedDx[Math.floor(sortedDx.length / 2)].dx;
@@ -1308,7 +1534,6 @@
             const inliers = matchedPairs.filter(p => Math.hypot(p.dx - medDx, p.dy - medDy) < 6.0);
             const activePairs = inliers.length >= 2 ? inliers : matchedPairs;
 
-            // Calcula o centroide das estrelas de referência e das estrelas atuais
             let meanRx = 0, meanRy = 0, meanCx = 0, meanCy = 0;
             for (const p of activePairs) {
                 meanRx += p.rx; meanRy += p.ry;
@@ -1317,7 +1542,6 @@
             meanRx /= activePairs.length; meanRy /= activePairs.length;
             meanCx /= activePairs.length; meanCy /= activePairs.length;
 
-            // Calcula o ângulo de rotação de campo θ por mínimos quadrados (Kabsch 2D)
             let num = 0, den = 0;
             for (const p of activePairs) {
                 const drx = p.rx - meanRx;
@@ -1329,7 +1553,6 @@
             }
 
             let angleRad = (activePairs.length >= 3 && Math.abs(den) > 1e-4) ? Math.atan2(num, den) : 0;
-            // Limita rotação a ±15° por segurança
             if (Math.abs(angleRad) > 0.26) angleRad = 0;
 
             return {
@@ -1430,13 +1653,6 @@
             renderBufferToDisplay(state.masterDarkBuffer, state.integrationGain);
         }
 
-        /**
-         * ============================================================================
-         * 4. EMPILHAMENTO PONDERADO POR NITIDEZ (FWHM WEIGHTED STACKING)
-         * Cada frame recebe um peso proporcional à nitidez real (sharpRatio^2),
-         * garantindo que frames ultra-nítidos dominem e frames turvos não borrem!
-         * ============================================================================
-         */
         function commitIntegratedLightFrame() {
             const w = state.width;
             const h = state.height;
@@ -1474,7 +1690,6 @@
                         return;
                     }
 
-                    // Peso quadrático da nitidez (estilo Siril Weighted Mean by FWHM)
                     frameWeight = Math.min(3.0, Math.max(0.25, sharpRatio * sharpRatio));
                 }
             }
@@ -1494,7 +1709,6 @@
             const cosA = Math.cos(angleRad);
             const sinA = Math.sin(angleRad);
 
-            // Remapeamento bilinear afim (rotação + translação subpixel)
             for (let y = 0; y < h - 1; y++) {
                 const ry = y - cy;
                 for (let x = 0; x < w - 1; x++) {
@@ -1557,28 +1771,13 @@
                 document.getElementById('photonStatusText').textContent = `✅ FOTO PRONTA (${state.lightFrameCount} FRAMES)`;
 
                 const targetSpeech = state.selectedTarget ? `de ${state.selectedTarget.name}` : '';
-                speakNotification(
-                    `Empilhamento ${targetSpeech} finalizado com ${state.lightFrameCount} frames e deconvolução Wavelet aplicada.`
-                );
-
+                speakNotification(`Empilhamento ${targetSpeech} finalizado com ${state.lightFrameCount} frames.`);
                 openResultModal();
             }
         }
 
-        /**
-         * ============================================================================
-         * 5. DECONVOLUÇÃO WAVELET MULTIESCALA (À TROUS) + CURVA MTF ESTILO SIRIL
-         * Separa 2 escalas espaciais:
-         *  - Escala 1 (raio 1px): micro-detalhes e núcleos estelares
-         *  - Escala 2 (raio 3px): filamentos e veios de poeira das nebulosas
-         * Conforme N aumenta, ambas as camadas de detalhes ganham destaque real!
-         * ============================================================================
-         */
         function buildAtrousLayer(srcBuf, dstBuf, w, h, step) {
             const rowStride = w * 3;
-            const stepX = step * 3;
-            const stepY = step * rowStride;
-
             for (let y = 0; y < h; y++) {
                 const yUp = Math.max(0, y - step) * rowStride;
                 const yMid = y * rowStride;
@@ -1603,7 +1802,6 @@
             }
         }
 
-        // Função MTF oficial do Siril: MTF(x, m) = ((m - 1) * x) / (((2 * m - 1) * x) - m)
         function sirilMTF(x, midtones) {
             if (x <= 0) return 0;
             if (x >= 1) return 1;
@@ -1618,7 +1816,6 @@
             const totalPixels = w * h;
             const nFrames = Math.max(1, state.lightFrameCount);
 
-            // Escala progressiva baseada na Relação Sinal-Ruído (sqrt(N))
             const snrProgress = Math.min(1.0, Math.sqrt(nFrames - 1) / Math.sqrt(15));
             const waveletGain1 = state.progressiveSharpness * (0.20 + 0.80 * snrProgress);
             const waveletGain2 = state.progressiveSharpness * (0.25 + 1.15 * snrProgress);
@@ -1627,7 +1824,6 @@
             document.getElementById('badgeSharpnessBoost').textContent =
                 `WAVELET: L1 +${Math.round(waveletGain1 * 45)}% | L2 +${Math.round(waveletGain2 * 65)}%`;
 
-            // Constrói as 2 camadas Wavelet À Trous (passo 1px e passo 3px)
             buildAtrousLayer(buffer, state.waveletFineBuffer, w, h, 1);
             buildAtrousLayer(state.waveletFineBuffer, state.waveletMedBuffer, w, h, 3);
 
@@ -1635,9 +1831,6 @@
             const invRange = 1.0 / Math.max(0.01, 1.0 - bp);
             const tight = state.starTightening;
             const starColorBoost = state.starColorBoost;
-
-            // Converte o controle stretch (1..20) no parâmetro Midtones (m) do Siril MTF
-            // Quanto menor o midtones m (ex: 0.08), mais forte o estiramento das nebulosas fracas
             const midtonesM = Math.max(0.035, Math.min(0.5, 0.5 / Math.pow(state.stretchFactor, 0.65)));
 
             const blueAmt = state.skyBlueTint / 100.0;
@@ -1671,14 +1864,11 @@
                 const l2G = (state.waveletMedBuffer[idx3 + 1] * scaleDivisor) / 255.0;
                 const l2B = (state.waveletMedBuffer[idx3 + 2] * scaleDivisor) / 255.0;
 
-                // Camada Wavelet 1 (detalhes finos 1-2px) + Camada Wavelet 2 (filamentos da nebulosa 3-6px)
                 const w1R = rawR - l1R, w1G = rawG - l1G, w1B = rawB - l1B;
                 const w2R = l1R - l2R,  w2G = l1G - l2G,  w2B = l1B - l2B;
 
                 const fineLum = Math.max(0, 0.299 * w1R + 0.587 * w1G + 0.114 * w1B);
                 const baseLum = 0.299 * l2R + 0.587 * l2G + 0.114 * l2B;
-
-                // Máscara de proteção de fundo (não amplifica ruído onde não há sinal de nebulosa/estrela)
                 const signalMask = Math.min(1.0, Math.max(0.0, (baseLum - bp * 0.7) * 4.5));
 
                 let r = rawR + (w1R * waveletGain1 * 0.7 + w2R * waveletGain2 * 1.15) * signalMask;
@@ -1691,7 +1881,6 @@
 
                 const isStarLike = fineLum > 0.04 || Math.max(r, g, b) > 0.65;
 
-                // Salva proporção espectral original antes do MTF
                 const maxChan = Math.max(r, g, b);
                 let ratioR = 1.0, ratioG = 1.0, ratioB = 1.0;
                 if (maxChan > 0.012) {
@@ -1711,7 +1900,6 @@
                     b = Math.pow(b, localTight);
                 }
 
-                // Aplica o Midtones Transfer Function (MTF) do Siril preservando a relação cromática
                 if (midtonesM < 0.49) {
                     const lumIn = 0.299 * r + 0.587 * g + 0.114 * b;
                     if (lumIn > 0.0001) {
@@ -1723,7 +1911,6 @@
                     }
                 }
 
-                // Separação espectral independente: Gases (H-alfa / O-III) vs Cores das Estrelas
                 if (maxChan > 0.012) {
                     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
                     const activeColorBoost = isStarLike ? starColorBoost : dynamicGasBoost;
@@ -1888,11 +2075,6 @@
             drawChannel(histB, 'rgba(100, 140, 255, 0.75)');
         }
 
-        /**
-         * ============================================================================
-         * 6. EXPORTAÇÃO FITS 16-BIT LINEAR (COMPATÍVEL DIRETO COM O SIRIL)
-         * ============================================================================
-         */
         function getLinearNormalizedBuffer() {
             const wSum = Math.max(0.001, state.totalWeightSum);
             const totalPixels = state.width * state.height;
@@ -1984,7 +2166,7 @@
             const filename = `${prefix}_${state.lightFrameCount}x${state.frameExposureSec}s_SirilLinear_${timestamp}.fits`;
 
             triggerBinaryDownload(new Blob([outBuffer], { type: 'application/fits' }), filename);
-            showToast(`FITS 16-bit salvo (pronto para Siril): ${filename}`, 4000);
+            showToast(`FITS 16-bit salvo: ${filename}`, 4000);
         }
 
         function exportRawTiff16() {
@@ -2096,7 +2278,7 @@
 
                 const targetTitle = state.selectedTarget
                     ? `${state.selectedTarget.code} - ${state.selectedTarget.name} (${state.selectedTarget.constellation})`
-                    : 'Céu Profundo (Siril-Live Wavelet)';
+                    : 'Céu Profundo (Siril-Live Native)';
                 const dateStr = new Date().toLocaleDateString('pt-BR');
                 const statsStr = `${state.lightFrameCount}x${state.frameExposureSec}s (${state.totalExposureSec.toFixed(1)}s) • ${dateStr}`;
 
@@ -2247,19 +2429,16 @@
                 mainIcon.textContent = '❚❚';
                 mainBtn.classList.add('bg-[#FF2A2A]');
                 statusDot.classList.add('bg-[#FF2A2A]', 'recording-dot');
-                badgeMode.textContent = 'EMPILHANDO (AFIM)';
             } else if (state.mode === 'darks') {
                 mainText.textContent = 'Iniciar Sessão';
                 mainIcon.textContent = '●';
                 mainBtn.classList.remove('bg-[#FF2A2A]');
                 statusDot.classList.add('bg-[#FF2A2A]', 'recording-dot');
-                badgeMode.textContent = 'DARK FRAMES';
             } else {
                 mainText.textContent = state.lightFrameCount > 0 ? 'Continuar' : 'Iniciar Sessão';
                 mainIcon.textContent = '●';
                 mainBtn.classList.remove('bg-[#FF2A2A]');
                 statusDot.classList.remove('bg-[#FF2A2A]', 'recording-dot');
-                badgeMode.textContent = state.lightFrameCount > 0 ? 'PAUSADO' : 'LIVE VIEW';
                 document.getElementById('photonStatusText').textContent = `● PRONTO (${state.frameExposureSec}s / FRAME)`;
                 darkBtnLabel.textContent = `⬛ Darks (${state.darkFrameCount})`;
             }
@@ -2376,9 +2555,12 @@
                 reRender();
             };
 
-            document.getElementById('sliderOcularZoom').oninput = (e) => {
+            document.getElementById('sliderOcularZoom').oninput = async (e) => {
                 state.ocularZoom = parseFloat(e.target.value);
                 document.getElementById('valOcularZoom').textContent = `${state.ocularZoom.toFixed(1)}x`;
+                if (state.nativeZoomSupported) {
+                    await applyNativeConstraint({ zoom: state.ocularZoom });
+                }
             };
 
             document.getElementById('sliderQualityGate').oninput = (e) => {
